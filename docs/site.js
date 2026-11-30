@@ -33,7 +33,7 @@ const top=node("div","product-top"),symbol=node("div","product-icon");const img=
 const info=node("div");info.append(node("h3","",name),node("p","small muted","by VRSTK"));top.append(symbol,info);card.append(top,node("p","description",lang==="ru"?ru:en));if(meta)card.append(node("p","catalog-stage",meta.status[ix]));
 const section=node("div","release"),r=results.get(repo),base="https://github.com/vrstk/"+repo;
 for(const kind of ["stable","preview"]){const item=r?.[kind],block=node("div","channel-summary");
-block.append(node("span","small muted",t(kind+"Channel")),node("p","version",item?.state==="ok"?item.tag:t(item?.state==="none"&&kind==="preview"?"previewNone":item?.state==="error"&&kind==="preview"?"previewError":item?.state||"loading"))); 
+block.append(node("span","small muted",t(kind+"Channel")),node("p","version",item?.state==="ok"?item.tag:t(item?.state==="none"&&kind==="preview"?"previewNone":item?.state==="error"&&kind==="preview"?"previewError":item?.state||(navigator.onLine?"loading":"error")))); 
 if(item?.state==="ok"&&item.assets.length){const downloads=node("div","downloads"+(kind==="preview"?" preview-downloads":""));for(const a of item.assets)downloads.append(link(a.name,a.url));block.append(downloads)}
 section.append(block)}
 const links=node("div","product-links");links.append(link(t("details"),repo.toLowerCase()+".html"),link(t("source"),base),link(t("release"),base+"/releases"));section.append(links);card.append(section);grid.append(card)}
@@ -50,23 +50,23 @@ $("#download-status").textContent=busy?t("loading"):!count?t("noDownloads")+(sta
 function normalizeRelease(data,repo){
 if(!data||typeof data.tag_name!=="string"||data.draft)throw Error("Invalid release");
 const prefix="https://github.com/vrstk/"+repo+"/releases/download/";
-const assets=(Array.isArray(data.assets)?data.assets:[]).filter(a=>typeof a.name==="string"&&/\.apk$/i.test(a.name)&&typeof a.browser_download_url==="string"&&a.browser_download_url.startsWith(prefix)).map(a=>({name:a.name,url:a.browser_download_url,size:a.size}));
+const assets=(Array.isArray(data.assets)?data.assets:[]).filter(a=>a&&typeof a.name==="string"&&/\.apk$/i.test(a.name)&&typeof a.browser_download_url==="string"&&a.browser_download_url.startsWith(prefix)).map(a=>({name:a.name,url:a.browser_download_url,size:a.size}));
 return {state:"ok",tag:data.tag_name,date:data.published_at,assets};
 }
 async function request(repo,suffix){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);try{const response=await fetch("https://api.github.com/repos/vrstk/"+repo+"/releases"+suffix,{headers:{Accept:"application/vnd.github+json"},signal:controller.signal});if(response.status===404&&suffix==="/latest")return null;if(!response.ok)throw Error("HTTP "+response.status);return await response.json()}finally{clearTimeout(timer)}}
 const CACHE_KEY="vrstk-release-summary-v1",TTL=300000;
-let checkedAt=0,fromCache=false;
+let checkedAt=0,fromCache=false,networkEpoch=0,recheck=false;
 function readSummary(){try{const x=JSON.parse(sessionStorage.getItem(CACHE_KEY));if(!x||!Number.isFinite(x.at)||Date.now()-x.at<0||Date.now()-x.at>TTL||!Array.isArray(x.rows))return false;
 for(const [,repo] of products){const row=x.rows.find(r=>r[0]===repo)?.[1];if(!row||!["stable","preview"].every(k=>["ok","none"].includes(row[k]?.state)))return false;
 for(const k of ["stable","preview"]){const item=row[k];if(item.state==="ok"&&(typeof item.tag!=="string"||!Array.isArray(item.assets)||item.assets.some(a=>typeof a.name!=="string"||typeof a.url!=="string"||!a.url.startsWith("https://github.com/vrstk/"+repo+"/releases/download/")||!/\.apk$/i.test(a.name))))return false;}}
 results=new Map(x.rows);checkedAt=x.at;fromCache=true;status="checked";return true}catch{return false}}
 function saveSummary(){try{sessionStorage.setItem(CACHE_KEY,JSON.stringify({at:checkedAt,rows:[...results]}))}catch{}}
 function showChecked(){const el=$("#checked-time");if(!el)return;el.textContent=checkedAt?(lang==="ru"?(fromCache?"Кеш · проверено: ":"Проверено: "):(fromCache?"Cached · checked: ":"Checked: "))+new Date(checkedAt).toLocaleString(lang==="ru"?"ru-RU":"en-GB"):""}
-async function check(force=false){if(busy)return;if(!force&&navigator.onLine&&readSummary()){render();return}if(!navigator.onLine){results.clear();checkedAt=0;status="partial";render();return}busy=true;status="loading";results.clear();checkedAt=0;fromCache=false;render();let failed=false;
-await Promise.all(products.map(async([,repo])=>{const output={};let listed=null;try{listed=await request(repo,"?per_page=30");if(!Array.isArray(listed))throw Error("Invalid response");const previews=listed.filter(r=>r.prerelease&&!r.draft&&typeof r.tag_name==="string").sort((a,b)=>Date.parse(b.published_at||b.created_at||0)-Date.parse(a.published_at||a.created_at||0));output.preview=previews.length?normalizeRelease(previews[0],repo):{state:"none"}}catch{failed=true;output.preview={state:"error"}}
-try{const data=await request(repo,"/latest");if(data?.prerelease)throw Error("Unexpected prerelease");output.stable=data?normalizeRelease(data,repo):{state:"none"}}catch{failed=true;output.stable={state:"error"}}results.set(repo,output)}));busy=false;status=failed?"partial":"checked";checkedAt=Date.now();if(!failed)saveSummary();render();
+async function check(force=false){if(busy){if(force)recheck=true;return}if(!force&&navigator.onLine&&readSummary()){render();return}if(!navigator.onLine){results.clear();checkedAt=0;status="partial";render();return}busy=true;const epoch=networkEpoch;status="loading";results.clear();checkedAt=0;fromCache=false;render();let failed=false;
+await Promise.all(products.map(async([,repo])=>{const output={};let listed=null;try{listed=await request(repo,"?per_page=30");if(!Array.isArray(listed))throw Error("Invalid response");const previews=listed.filter(r=>r&&r.prerelease&&!r.draft&&typeof r.tag_name==="string").sort((a,b)=>Date.parse(b.published_at||b.created_at||0)-Date.parse(a.published_at||a.created_at||0));output.preview=previews.length?normalizeRelease(previews[0],repo):{state:"none"}}catch{failed=true;output.preview={state:"error"}}
+try{const data=await request(repo,"/latest");if(data?.prerelease)throw Error("Unexpected prerelease");output.stable=data?normalizeRelease(data,repo):{state:"none"}}catch{failed=true;output.stable={state:"error"}}if(epoch===networkEpoch&&navigator.onLine)results.set(repo,output)}));busy=false;if(epoch!==networkEpoch||!navigator.onLine){results.clear();checkedAt=0;status="partial"}else{status=failed?"partial":"checked";checkedAt=Date.now();if(!failed)saveSummary()}render();if(recheck){recheck=false;if(navigator.onLine)check(true)}
 }
-window.addEventListener("offline",()=>{results.clear();checkedAt=0;status="partial";render()});
+window.addEventListener("offline",()=>{networkEpoch++;results.clear();checkedAt=0;status="partial";render()});
 window.addEventListener("online",()=>check(true));
 document.querySelectorAll("[data-channel]").forEach(b=>b.addEventListener("click",()=>{channel=b.dataset.channel;document.querySelectorAll("[data-channel]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));renderDownloads()}));
 $("#lang").addEventListener("click",()=>{lang=lang==="ru"?"en":"ru";store("vrstk-lang",lang);render()});
