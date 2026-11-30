@@ -1,5 +1,9 @@
 # VRSTK Website — changelog
 
+## Proposed RC 1.0.0-rc.9 / WORK Calendar 0.4.3
+- Bulk operations across up to 366 dates: template, hourly/shift rate, hours and breaks, schedule copy, event copy/assignment, separate restore schedule and clear events. Preview before applying, validated single-map local storage write and conflict-aware undo of last bulk operation until reload.
+- Rates/hours affect working days only; copying schedule materializes the effective source shifts, including rest days. Events copied separately. Existing finance records untouched. No cloud synchronization.
+
 ## Proposed RC 1.0.0-rc.8 / WORK Calendar 0.4.2
 - Saving a comment or event alone no longer creates a shift override; subsequent schedule edits still apply to that date.
 - Calendar cells show paid time and daily gross estimates excluding monthly bonuses; daily rounding may differ from monthly totals. Piecework has no daily allocation.
