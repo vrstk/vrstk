@@ -1,5 +1,12 @@
 # VRSTK Website — changelog
 
+## Proposed RC 1.0.0-rc.21 / WORK app shell redesign
+- Mutually exclusive Calendar, Finance, Reports and Settings screens on all viewports; hash navigation and back/forward. Compact app header, smaller calendar, optional explanations, finance actions in collapsible groups and finance month picker. Existing calculation, finance and profile models unchanged.
+- Browser tests navigate through actual screen controls; screen isolation and history checks. Fix ambiguous nested summary selectors and theme/language conditional toggling. Audit checks actual rendered visibility and overflow on all four screens in 112 combinations. Schedule, pay and profile disclosures start collapsed.
+
+## Proposed RC 1.0.0-rc.20 / WORK Calendar 0.6.4 undo
+- Single-day save/restore undo for 12 seconds, in memory only, with event and shift snapshots, conflict checks against local storage, and invalidation on bulk operations or external storage changes. No change to persistent schema; no general cross-tab transaction guarantee. Financial journal empty state. Responsive audit checks 28 combinations of seven viewport widths, both languages and themes; verifies page and modal geometry. Narrow form sizing adjustments.
+
 ## Proposed RC 1.0.0-rc.19 / WORK Calendar 0.6.4 compact controls
 - Direct day-type buttons, selected state and accessible group; original select retains existing draft behavior. Month title opens a localized month/year picker with explicit apply/cancel and supported date bounds. Schedule and pay settings are collapsible (open initially), extra earnings collapsed by default; invalid inputs reopen their group. No data or calculation changes.
 
