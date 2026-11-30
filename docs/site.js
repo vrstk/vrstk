@@ -34,7 +34,7 @@ for(const kind of ["stable","preview"]){const item=r?.[kind],block=node("div","c
 block.append(node("span","small muted",t(kind+"Channel")),node("p","version",item?.state==="ok"?item.tag:t(item?.state==="none"&&kind==="preview"?"previewNone":item?.state==="error"&&kind==="preview"?"previewError":item?.state||"loading"))); 
 if(item?.state==="ok"&&item.assets.length){const downloads=node("div","downloads"+(kind==="preview"?" preview-downloads":""));for(const a of item.assets)downloads.append(link(a.name,a.url));block.append(downloads)}
 section.append(block)}
-const links=node("div","product-links");links.append(link(t("details"),"product.html?id="+encodeURIComponent(repo)),link(t("source"),base),link(t("release"),base+"/releases"));section.append(links);card.append(section);grid.append(card)}
+const links=node("div","product-links");links.append(link(t("details"),repo.toLowerCase()+".html"),link(t("source"),base),link(t("release"),base+"/releases"));section.append(links);card.append(section);grid.append(card)}
 renderDownloads();showChecked();
 }
 function renderDownloads(){
@@ -42,7 +42,7 @@ const grid=$("#download-grid");grid.replaceChildren();let count=0;
 for(const [name,repo] of products){const r=results.get(repo);for(const kind of ["stable","preview"]){if(channel!=="all"&&channel!==kind)continue;const item=r?.[kind];if(item?.state!=="ok"||!item.assets.length)continue;
 const card=node("article","product download-card");const heading=node("div","product-top");const artwork=node("img","download-icon");artwork.src="assets/products/"+repo.toLowerCase()+".svg";artwork.alt="";artwork.width=48;artwork.height=48;artwork.addEventListener("error",()=>artwork.remove(),{once:true});heading.append(artwork,node("h3","",name));card.append(node("span","small muted",t(kind+"Channel")),heading,node("p","version",item.tag));
 if(item.date){const d=new Date(item.date);if(!Number.isNaN(d.getTime()))card.append(node("p","small muted",d.toLocaleDateString(lang==="ru"?"ru-RU":"en-GB")))}
-const downloads=node("div","downloads"+(kind==="preview"?" preview-downloads":""));for(const a of item.assets)downloads.append(link(a.name+(Number.isFinite(a.size)?" · "+(a.size/1048576).toFixed(1)+" MiB":""),a.url));card.append(downloads);const links=node("div","product-links");links.append(link(t("details"),"product.html?id="+encodeURIComponent(repo)));card.append(links);grid.append(card);count+=item.assets.length}}
+const downloads=node("div","downloads"+(kind==="preview"?" preview-downloads":""));for(const a of item.assets)downloads.append(link(a.name+(Number.isFinite(a.size)?" · "+(a.size/1048576).toFixed(1)+" MiB":""),a.url));card.append(downloads);const links=node("div","product-links");links.append(link(t("details"),repo.toLowerCase()+".html"));card.append(links);grid.append(card);count+=item.assets.length}}
 $("#download-status").textContent=busy?t("loading"):!count?t("noDownloads")+(status==="partial"?" "+t("partial"):""):t("available")+": "+count+(status==="partial"?" · "+t("partial"):"");
 }
 function normalizeRelease(data,repo){

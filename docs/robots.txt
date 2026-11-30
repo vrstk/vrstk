@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://vrstk.github.io/vrstk/sitemap.xml
