@@ -1,5 +1,9 @@
 # VRSTK Website — changelog
 
+## Proposed RC 1.0.0-rc.11 / WORK Calendar 0.5.0
+- Period statistics: monthly forecast bars, average per full month, gross per paid hour. Export selectable monthly/day/tariff records, optional financial records for full accrual months and optional day events/comments. Finance/comments excluded by default.
+- Local CSV (UTF-8 BOM, semicolon, formula protection), standalone escaped HTML, browser print/save-as-PDF, and all-day shift ICS without money or comments. No native PDF generator or XLSX in this release. Financial journal values are separate from forecasts; no currency conversion. Daily rounding may differ from monthly totals.
+
 ## Proposed RC 1.0.0-rc.10 / WORK Calendar 0.4.4
 - Day, Monday-first week, half-months, month, quarter, year, configurable cycle starting on days 1–28, custom ranges/rotations up to 3660 days. UTC date arithmetic, month-wise forecasts with overrides and tariff segments.
 - Full months include monthly bonuses/output once; partial months exclude bonus, and partial piecework totals are unavailable. Monthly salary norms use stored values/defaults. Current global settings and selected currency are used, not historical rates or FX conversions. Financial journal untouched.

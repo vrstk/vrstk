@@ -96,7 +96,7 @@ function calculatePeriod({range,settings,payOptions,monthly={}}){
   const pay=payOptions.mode==="piece"&&!full?null:calculatePay(part,options);
   if(!full)partialMonths++;if(pay===null)complete=false;else total+=pay.total;
   shifts+=part.shifts;paidMinutes+=part.paidMinutes;nightShifts+=part.nightShifts;extraShifts+=part.extraShifts;
-  rows.push({month,full,days:entries.length,shifts:part.shifts,paidMinutes:part.paidMinutes,pay});
+  rows.push({month,full,days:entries.length,shifts:part.shifts,paidMinutes:part.paidMinutes,pay,entries:entries.map(d=>({...d,estimate:dailyPay(d,options)})),tariffs:payOptions.mode==="hourly"?tariffBreakdown(part,options.rate).rows:[]});
   const [y,m]=month.split("-").map(Number);month=new Date(Date.UTC(y,m,1)).toISOString().slice(0,7);
  }
  return {...bounds,shifts,paidMinutes,nightShifts,extraShifts,total:complete?total:null,partialMonths,rows};
@@ -163,16 +163,16 @@ if(typeof document!=="undefined"){
  function renderPeriod(){
  const t=copy[lang],mode=value("period-mode"),custom=mode==="custom",cycle=mode==="cycle";
  $("period-custom-fields").hidden=!custom;$("period-cycle-field").hidden=!cycle;
- $("period-output").hidden=true;$("period-error").hidden=true;
+ $("period-output").hidden=true;$("period-error").hidden=true;WorkReports.render(null,lang);
  if(!$("period-panel").open)return;
  try{if(!periodContext)throw Error("settings");const range=periodBounds(mode,value("period-reference"),value("period-start"),value("period-end"),number("period-cycle-day"));const result=calculatePeriod({range,...periodContext,monthly});const fmt=new Intl.NumberFormat(lang==="ru"?"ru-RU":"en-GB",{style:"currency",currency:value("currency")});
  const time=n=>Math.floor(n/60)+":"+String(n%60).padStart(2,"0");
  $("period-range").textContent=result.start+" — "+result.end;for(const [id,v] of [["period-days",result.days],["period-shifts",result.shifts],["period-rest",result.days-result.shifts],["period-hours",time(result.paidMinutes)],["period-night",result.nightShifts],["period-total",result.total===null?t.periodNA:fmt.format(result.total/100)]])$(id).textContent=v;
  const list=$("period-months");list.replaceChildren();for(const r of result.rows){const row=make("div",""),label=make("dt",r.month+" · "+(r.full?t.periodFull:t.periodPartial)+" · "+time(r.paidMinutes)),amount=make("dd",r.pay===null?t.periodNA:fmt.format(r.pay.total/100));row.append(label,amount);list.append(row)}
- $("period-warning").textContent=result.total===null?t.periodPieceHint:result.partialMonths?t.periodPartialHint:"";$("period-output").hidden=false;
+ $("period-warning").textContent=result.total===null?t.periodPieceHint:result.partialMonths?t.periodPartialHint:"";$("period-output").hidden=false;WorkReports.render({result,currency:value("currency"),events,finance:WorkFinance.reportRecords()},lang);
  }catch{$("period-error").textContent=t.periodError;$("period-error").hidden=false}
  }
- $("period-panel").addEventListener("toggle",renderPeriod);$("period-controls").addEventListener("input",renderPeriod);$("period-controls").addEventListener("change",renderPeriod);
+ document.addEventListener("work-finance-changed",renderPeriod);$("period-panel").addEventListener("toggle",renderPeriod);$("period-controls").addEventListener("input",renderPeriod);$("period-controls").addEventListener("change",renderPeriod);
  function closeEditor(){const previous=selected;selected=null;$("editor").hidden=true;$("edit-error").hidden=true;return previous}
  function focusDate(date){if(date)document.querySelector('[data-date="'+date+'"]')?.focus()}
  function saveOverrides(){put(overrideKey,JSON.stringify(overrides))}

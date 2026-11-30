@@ -8,7 +8,7 @@
 <link rel="canonical" href="https://vrstk.github.io/vrstk/work-calendar.html">
 <meta property="og:title" content="VRSTK WORK — календарь смен"><meta property="og:description" content="Планируйте смены, часы и базовый заработок."><meta property="og:image" content="https://vrstk.github.io/vrstk/assets/social/vrstk-share.png"><meta property="og:type" content="website">
 <link rel="icon" href="assets/symbol-dark.svg" type="image/svg+xml"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="assets/fonts/fonts.css"><link rel="stylesheet" href="site.css"><link rel="stylesheet" href="work-calendar.css">
-<script src="pwa.js" defer></script><script src="work-finance.js" defer></script><script src="work-calendar.js" defer></script>
+<script src="pwa.js" defer></script><script src="work-finance.js" defer></script><script src="work-reports.js" defer></script><script src="work-calendar.js" defer></script>
 </head>
 <body><a class="skip" href="#main" data-tr="skip">К содержанию</a>
 <header class="wrap top"><a href="./" class="brand" aria-label="VRSTK"><img class="logo dark-logo" src="assets/logo-dark.svg" alt="VRSTK"><img class="logo light-logo" src="assets/logo-light.svg" alt="VRSTK"></a><nav aria-label="Navigation"><a href="./#work" data-tr="back">← К продуктам</a></nav><div class="controls"><button id="lang" type="button" aria-label="English">EN</button><button id="theme" type="button" aria-label="Светлая тема">☀</button></div></header>
@@ -64,7 +64,17 @@
 <div id="period-cycle-field" hidden><label><span data-tr="periodCycleDay">Первый день цикла</span><input id="period-cycle-day" type="number" min="1" max="28" step="1" value="20"></label></div>
 <div class="work-fields" id="period-custom-fields" hidden><label><span data-tr="bulkStart">С даты</span><input id="period-start" type="date" min="1900-01-01" max="2100-12-31"></label><label><span data-tr="bulkEnd">По дату</span><input id="period-end" type="date" min="1900-01-01" max="2100-12-31"></label></div>
 </div><p class="small muted" data-tr="periodHint">Прогноз по текущим настройкам, без финансового журнала.</p><p id="period-error" role="status" hidden></p>
-<div id="period-output" hidden><h3 id="period-range"></h3><div class="work-stats"><div><span data-tr="periodDays">Календарные дни</span><strong id="period-days">—</strong></div><div><span data-tr="shifts">Смены</span><strong id="period-shifts">—</strong></div><div><span data-tr="periodForecast">Прогноз до удержаний</span><strong id="period-total">—</strong></div><div><span data-tr="periodRest">Выходные</span><strong id="period-rest">—</strong></div><div><span data-tr="paid">Оплачиваемые часы</span><strong id="period-hours">—</strong></div><div><span data-tr="night">Ночные смены</span><strong id="period-night">—</strong></div></div><p id="period-warning" class="small muted"></p><h3 data-tr="periodBreakdown">По месяцам</h3><dl class="work-pay" id="period-months"></dl></div></details>
+<div id="period-output" hidden><h3 id="period-range"></h3><div class="work-stats"><div><span data-tr="periodDays">Календарные дни</span><strong id="period-days">—</strong></div><div><span data-tr="shifts">Смены</span><strong id="period-shifts">—</strong></div><div><span data-tr="periodForecast">Прогноз до удержаний</span><strong id="period-total">—</strong></div><div><span data-tr="periodRest">Выходные</span><strong id="period-rest">—</strong></div><div><span data-tr="paid">Оплачиваемые часы</span><strong id="period-hours">—</strong></div><div><span data-tr="night">Ночные смены</span><strong id="period-night">—</strong></div></div><p id="period-warning" class="small muted"></p><h3 data-tr="periodBreakdown">По месяцам</h3><dl class="work-pay" id="period-months"></dl>
+<section class="work-report" id="report-panel" aria-labelledby="report-title"><h3 id="report-title" data-report="title">Статистика и отчёт</h3>
+<div id="report-stats" class="work-stats"><div><span data-report="avgMonth">Среднее за полный месяц</span><strong id="report-avg-month">—</strong></div><div><span data-report="avgHour">Начисление за оплаченный час</span><strong id="report-avg-hour">—</strong></div></div>
+<h4 data-report="chart">Прогноз по месяцам</h4><div id="report-chart"></div>
+<fieldset id="report-options"><legend data-report="options">Состав отчёта</legend>
+<label><input id="report-daily" type="checkbox" checked> <span data-report="daily">Данные по дням</span></label>
+<label><input id="report-tariffs" type="checkbox" checked> <span data-report="tariffs">Разбивка по тарифам</span></label>
+<label><input id="report-finance" type="checkbox"> <span data-report="finance">Финансовый журнал за полные месяцы</span></label>
+<label><input id="report-events" type="checkbox"> <span data-report="events">События и комментарии к дням</span></label></fieldset>
+<p class="small muted" data-report="hint">Экспорт выполняется локально. PDF сохраняется через меню печати. ICS содержит только смены, без сумм и комментариев.</p>
+<div class="actions report-actions"><button type="button" id="report-csv">CSV</button><button type="button" id="report-html">HTML</button><button type="button" id="report-ics">ICS</button><button type="button" id="report-pdf" data-report="pdf">PDF / Печать</button></div><p id="report-status" role="status"></p></section></div></details>
 <section class="product work-finance" id="finance" aria-labelledby="finance-title">
 <h2 id="finance-title" data-fin="title">Финансовый журнал</h2><p id="finance-period" class="muted"></p><p class="small muted" data-fin="hint">Операции относятся к выбранному расчётному месяцу и валюте, даже если выплата была позже. Удержания вводятся вручную.</p>
 <div id="finance-unavailable" role="status" hidden data-fin="unavailable">Исправьте параметры календаря для расчёта прогноза.</div>
@@ -92,4 +102,4 @@
 </form>
 <p id="finance-error" role="alert" hidden></p>
 <h3 data-fin="history">История операций</h3><div id="finance-history"></div>
-</div></section></main><footer class="wrap footer"><strong>VRSTK</strong><a href="./#work">VRSTK WORK →</a><p class="small muted">© VRSTK</p></footer></body></html>
+</div></section></main><footer class="wrap footer"><strong>VRSTK</strong><a href="./#work">VRSTK WORK →</a><p class="small muted">© VRSTK</p></footer><section id="report-print" aria-hidden="true"></section></body></html>
