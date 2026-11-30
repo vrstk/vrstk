@@ -17,7 +17,7 @@
  en:{title:"Financial journal",hint:"Transactions belong to the selected pay month and currency, even if paid later. Enter deductions manually.",unavailable:"Correct the calendar settings to calculate the forecast.",accrued:"Gross accrual",deducted:"Deductions",net:"Expected net pay",received:"Received",balance:"Remaining expected pay",overpaid:"Amount above expected pay",confirmed:"Confirmed gross accrual",close:"Fix accrual",reopen:"Remove fixation",closeHint:"Fixing saves the gross amount, not the entire calendar. Payments and deductions can be added later.",add:"Add transaction",kind:"Type",date:"Transaction date",amount:"Amount",comment:"Comment",save:"Add",history:"Transaction history",advance:"Advance",payment:"Payment",deduction:"Deduction",remove:"Delete",empty:"No transactions yet",forecast:"Forecast: depends on current settings.",fixed:"Accrual is fixed.",error:"Could not save. Check the amount, date and storage availability.",deleteConfirm:"Delete this transaction?",reopenConfirm:"Remove fixation and use the current forecast again?"}
  };
  function record(){return db[active]||{confirmed:null,rows:[]}}
- function store(next){try{const updated=Object.assign(Object.create(null),db,{[active]:next});localStorage.setItem(key,JSON.stringify(updated));db=updated;$("finance-error").hidden=true;return true}catch{fail();return false}}
+ function store(next){try{const updated=Object.assign(Object.create(null),db,{[active]:next});localStorage.setItem(key,JSON.stringify(updated));db=updated;$("finance-error").hidden=true;document.dispatchEvent(new Event("work-finance-changed"));return true}catch{fail();return false}}
  function fail(){$("finance-error").textContent=copy[ctx?.lang==="en"?"en":"ru"].error;$("finance-error").hidden=false}
  function amount(id){const n=$(id).valueAsNumber,m=Math.round(n*100);return isMinor(m)&&Math.abs(n*100-m)<.001?m:null}
  function render(next){
@@ -40,5 +40,5 @@
  $("finance-close-form").addEventListener("submit",e=>{e.preventDefault();const n=amount("finance-confirmed");if(!active||n===null||record().confirmed!==null){fail();return}if(store({...record(),confirmed:n}))render(ctx)});
  $("finance-reopen").addEventListener("click",()=>{if(active&&confirm(copy[ctx.lang==="en"?"en":"ru"].reopenConfirm)&&store({...record(),confirmed:null}))render(ctx)});
  $("finance-add").addEventListener("submit",e=>{e.preventDefault();const n=amount("finance-amount"),date=$("finance-date").value,type=$("finance-kind").value,r=record();if(!active||!n||!validDate(date)||!types.includes(type)||r.rows.length>=1000){fail();return}const id=typeof crypto.randomUUID==="function"?crypto.randomUUID():Date.now()+"-"+Math.random().toString(36).slice(2);if(store({...r,rows:[...r.rows,{id,date,type,amount:n,comment:$("finance-comment").value.slice(0,160)}]})){$("finance-amount").value="";$("finance-comment").value="";render(ctx)}});
- root.WorkFinance={...api,render};
+ root.WorkFinance={...api,render,reportRecords:()=>db};
 })(typeof globalThis!=="undefined"?globalThis:this);
