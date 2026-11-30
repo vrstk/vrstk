@@ -1,5 +1,10 @@
 # VRSTK Website — changelog
 
+## Proposed RC 1.0.0-rc.4 / WORK Calendar 0.2.0
+- Date-level overrides for day shifts, night shifts and rest days, with individual durations and unpaid breaks.
+- Extra shifts and night shift counts; restore individual dates to the repeating cycle. Separate local storage preserves existing settings.
+- Night shift is a classification only; no night-hour calculation or premiums. No Android APK or production release in this branch.
+
 ## Proposed next RC (1.0.0-rc.3)
 - Free local-first WORK Calendar: repeating shift patterns, custom cycles, monthly hours and gross base earnings estimate, currency selection, local settings, bilingual themes and offline shell.
 - Added calculation and browser regression coverage. Pay estimate excludes premiums, taxes and statutory overtime; no employer payroll claim.

@@ -32,8 +32,14 @@
 </form>
 <section class="product work-results" aria-labelledby="results-title"><h2 id="results-title" data-tr="results">Итоги месяца</h2><p id="error" role="status" hidden></p>
 <div id="result-content"><div class="work-stats" aria-live="polite">
-<div><span data-tr="shifts">Смены</span><strong id="total-shifts">—</strong></div><div><span data-tr="paid">Оплачиваемые часы</span><strong id="total-hours">—</strong></div><div><span data-tr="gross">Базовый заработок</span><strong id="total-pay">—</strong></div>
+<div><span data-tr="shifts">Смены</span><strong id="total-shifts">—</strong></div><div><span data-tr="paid">Оплачиваемые часы</span><strong id="total-hours">—</strong></div><div><span data-tr="gross">Базовый заработок</span><strong id="total-pay">—</strong></div><div><span data-tr="night">Ночные смены</span><strong id="total-night">—</strong></div><div><span data-tr="extra">Внеплановые смены</span><strong id="total-extra">—</strong></div>
 </div><h3 id="calendar-title"></h3><div id="weekdays" class="work-calendar work-weekdays" aria-hidden="true"></div><div id="calendar" class="work-calendar"></div>
-<p class="small muted work-legend"><span><b class="work-key"></b> <span data-tr="shift">Смена</span></span><span><b class="rest-key"></b> <span data-tr="rest">Выходной</span></span></p></div>
+<p class="small muted work-legend"><span><b class="work-key"></b> <span data-tr="dayShift">Дневная смена</span></span><span><b class="night-key"></b> <span data-tr="nightShift">Ночная смена</span></span><span><b class="rest-key"></b> <span data-tr="rest">Выходной</span></span><span>* <span data-tr="edited">Изменено вручную</span></span></p><p class="small muted" data-tr="editHint">Нажмите на дату, чтобы изменить смену.</p></div>
+<form id="editor" class="work-settings work-editor" hidden>
+<h3><span data-tr="editTitle">Редактирование дня</span> · <span id="edit-date"></span></h3>
+<label><span data-tr="kind">Тип дня</span><select id="edit-kind"><option value="day" data-tr="dayShift">Дневная смена</option><option value="night" data-tr="nightShift">Ночная смена</option><option value="rest" data-tr="rest">Выходной</option></select></label>
+<div id="edit-fields" class="work-fields"><label><span data-tr="hours">Длительность смены, ч</span><input id="edit-hours" type="number" min=".25" max="24" step=".25" required></label><label><span data-tr="break">Неоплачиваемый перерыв, мин</span><input id="edit-break" type="number" min="0" max="1439" step="1" required></label></div>
+<p id="edit-error" role="alert" hidden></p><div class="actions"><button type="submit" class="primary" data-tr="save">Сохранить</button><button type="button" id="edit-cancel" data-tr="cancel">Отмена</button><button type="button" id="edit-restore" data-tr="restore">По графику</button></div>
+</form>
 <p class="small muted" data-tr="note">Оценка до налогов: смены × (длительность − перерыв) × ставка. Без премий, ночных, праздничных и сверхурочных доплат. Вся смена относится к дате начала, включая переход через полночь. Цикл повторяется и до указанной даты. Это не расчётный лист.</p>
 </section></div></main><footer class="wrap footer"><strong>VRSTK</strong><a href="./#work">VRSTK WORK →</a><p class="small muted">© VRSTK</p></footer></body></html>
