@@ -1,6 +1,7 @@
 # VRSTK Website — changelog
 
 ## Proposed RC 1.0.0-rc.8 / WORK Calendar 0.4.2
+- Saving a comment or event alone no longer creates a shift override; subsequent schedule edits still apply to that date.
 - Calendar cells show paid time and daily gross estimates excluding monthly bonuses; daily rounding may differ from monthly totals. Piecework has no daily allocation.
 - Month navigation, calendar first on mobile, independent date events/comments/color markers and up to 30 currency-specific reusable shift templates. Applying a template edits the draft only until saved. Events do not affect pay or disappear when restoring the schedule.
 - Added regression tests; merge after CI. No public personal data.
