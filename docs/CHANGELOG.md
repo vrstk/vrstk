@@ -1,7 +1,8 @@
 # VRSTK Website — changelog
 
 ## Proposed RC 1.0.0-rc.18 / WORK Calendar 0.6.4 navigation
-- Fixed mobile four-item section navigation (anchor links, not separate screens), desktop inline navigation, calendar action disclosure and tap-accessible hints. No calculation or storage changes.
+- Fixed mobile four-item section navigation (anchor links, not separate screens), desktop inline navigation, calendar action disclosure and tap-accessible hints. No calculation changes.
+- Browser-wide display preferences: Sunday/Monday first, show/hide hours and pay independently. Preferences persisted separately from work profiles, not included in backups. Reports and calculations unaffected. Added mobile regression tests.
 
 ## Proposed RC 1.0.0-rc.17 / WORK Calendar 0.6.4 UI/UX
 - Native modal day editor: bottom sheet on narrow screens, centered dialog on desktop, scrollable content with persistent action footer, Escape/close/cancel, focus restoration, no accidental backdrop dismissal. Live shift estimate follows rate history and individual tariffs; piecework remains unavailable by day. Success snackbar after durable save/restore. No storage schema changes.
