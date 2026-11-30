@@ -1,5 +1,8 @@
 # VRSTK Website — changelog
 
+## Proposed RC 1.0.0-rc.19 / WORK Calendar 0.6.4 compact controls
+- Direct day-type buttons, selected state and accessible group; original select retains existing draft behavior. Month title opens a localized month/year picker with explicit apply/cancel and supported date bounds. Schedule and pay settings are collapsible (open initially), extra earnings collapsed by default; invalid inputs reopen their group. No data or calculation changes.
+
 ## Proposed RC 1.0.0-rc.18 / WORK Calendar 0.6.4 navigation
 - Fixed mobile four-item section navigation (anchor links, not separate screens), desktop inline navigation, calendar action disclosure and tap-accessible hints. No calculation changes.
 - Browser-wide display preferences: Sunday/Monday first, show/hide hours and pay independently. Preferences persisted separately from work profiles, not included in backups. Reports and calculations unaffected. Added mobile regression tests.
