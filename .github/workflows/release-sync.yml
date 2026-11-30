@@ -1,0 +1,33 @@
+name: Release Sync
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: release-sync
+  cancel-in-progress: false
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Fetch public release metadata
+        run: node scripts/sync-releases.cjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Publish snapshot
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add release-data/releases.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "data: refresh release snapshot"
+          git push origin HEAD:main
