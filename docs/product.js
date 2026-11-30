@@ -13,7 +13,7 @@ let lang=stored("vrstk-lang","ru")==="en"?"en":"ru",theme=stored("vrstk-theme","
 const repo=new URLSearchParams(location.search).get("id"),product=Object.hasOwn(products,repo)?products[repo]:null;
 const base="https://github.com/vrstk/"+repo;
 const t=k=>tr[lang][k];
-let rows=[],page=1,hasMore=false,busy=false,error=false,loaded=false;
+let screenshots=[],rows=[],page=1,hasMore=false,busy=false,error=false,loaded=false;
 function node(tag,cls,txt){const el=document.createElement(tag);if(cls)el.className=cls;if(txt!==undefined)el.textContent=txt;return el}
 function link(txt,url,cls){const a=node("a",cls,txt);a.href=url;return a}
 function button(txt,fn){const b=node("button","",txt);b.type="button";b.addEventListener("click",fn);return b}
@@ -28,7 +28,7 @@ $("#lang").textContent=lang==="ru"?"EN":"RU";$("#lang").setAttribute("aria-label
 const root=$("#detail");root.replaceChildren();
 if(!product){root.append(node("h1","",t("unknown")));return}
 document.title=product[0]+" — VRSTK";
-const hero=node("section","detail-hero"),sym=node("div","product-icon detail-icon");sym.append(icon(product[3]));
+const hero=node("section","detail-hero"),sym=node("div","product-icon detail-icon");const img=node("img");img.src="assets/products/"+repo.toLowerCase()+".svg";img.alt="";img.width=80;img.height=80;img.addEventListener("error",()=>sym.replaceChildren(icon(product[3])),{once:true});sym.append(img);
 hero.append(sym,node("p","eyebrow","ANDROID / BY VRSTK"),node("h1","",product[0]),node("p","subtitle",product[lang==="ru"?1:2]));
 const actions=node("div","actions");actions.append(link(t("source"),base,"btn"),link(t("releases"),base+"/releases","btn"));hero.append(actions);root.append(hero);
 const history=node("section","section");history.append(node("h2","",t("history")),node("p","small muted",t("safety")));
@@ -43,9 +43,9 @@ const downloads=node("div","downloads");for(const a of assets(r)){const label=a.
 const detail=node("details","release-notes");detail.append(node("summary","",t("notes")),node("pre","",typeof r.body==="string"&&r.body.trim()?r.body:t("nonotes")));card.append(detail);history.append(card)
 });
 if(hasMore&&!busy&&!error)history.append(button(t("more"),load));root.append(history);
-const screens=node("section","section");screens.append(node("h2","",t("screens")),node("p","muted",t("pending")));root.append(screens)
+const screens=node("section","section");screens.append(node("h2","",t("screens")));if(!screenshots.length){screens.append(node("p","muted",t("pending")))}else{const gallery=node("div","screenshot-gallery");for(const shot of screenshots){const a=link("",shot.src,"screenshot");a.target="_blank";a.rel="noopener";const im=node("img");im.src=shot.src;im.alt=shot[lang]||product[0];im.loading="lazy";im.addEventListener("error",()=>a.remove(),{once:true});a.append(im,node("span","small muted",im.alt));gallery.append(a)}screens.append(gallery)}root.append(screens)
 }
 async function load(){if(!product||busy)return;busy=true;error=false;render();try{const res=await fetch("https://api.github.com/repos/vrstk/"+repo+"/releases?per_page=10&page="+page,{headers:{Accept:"application/vnd.github+json"},signal:AbortSignal.timeout(12000)});if(!res.ok)throw Error("HTTP "+res.status);const data=await res.json();if(!Array.isArray(data))throw Error("Invalid response");const known=new Set(rows.map(r=>r.id));rows.push(...data.filter(r=>!r.draft&&typeof r.tag_name==="string"&&!known.has(r.id)));hasMore=Boolean(res.headers.get("link")?.includes('rel="next"'))||data.length===10;page++;loaded=true}catch{error=true}finally{busy=false;render()}}
 $("#lang").addEventListener("click",()=>{lang=lang==="ru"?"en":"ru";store("vrstk-lang",lang);render()});
 $("#theme").addEventListener("click",()=>{theme=theme==="dark"?"light":"dark";store("vrstk-theme",theme);render()});
-$("#year").textContent=new Date().getFullYear();render();if(product)load();
+$("#year").textContent=new Date().getFullYear();render();if(product){load();fetch("assets/products/screenshots.json").then(r=>{if(!r.ok)throw Error("HTTP");return r.json()}).then(data=>{screenshots=(Array.isArray(data[repo])?data[repo]:[]).filter(s=>typeof s.src==="string"&&/^assets\/products\/screenshots\/[a-zA-Z0-9_-]+\.(png|jpe?g|webp)$/i.test(s.src));render()}).catch(()=>{})}
