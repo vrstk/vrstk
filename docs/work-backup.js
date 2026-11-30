@@ -1,7 +1,7 @@
 "use strict";
 (function(root){
  const node=typeof module!=="undefined"&&module.exports, P=node?require("./work-profiles.js"):root.WorkProfiles,F=node?require("./work-finance.js"):root.WorkFinance;
- const C=()=>node?require("./work-calendar.js"):{dayNumber,calculateCalendar,calculatePay,sanitizeOverrides,sanitizeEvents,cleanTemplates};
+ const C=()=>node?require("./work-calendar.js"):{dayNumber,calculateCalendar,calculatePay,sanitizeOverrides,sanitizeEvents,cleanTemplates,validRateHistory};
  const cryptoAPI=node?require("node:crypto").webcrypto:root.crypto;
  const LIMIT=8*1024*1024, format="VRSTK-WORK-BACKUP",version=1;
  const object=v=>!!v&&typeof v==="object"&&!Array.isArray(v),assert=(ok,message="invalid backup")=>{if(!ok)throw Error(message)};
@@ -10,7 +10,7 @@
  function validateData(data){
   assert(object(data)&&Object.keys(data).length===P.keys.length&&P.keys.every(k=>Object.hasOwn(data,k)));
   const c=C(),[settings,overrides,events,templates,monthly,finance]=P.keys.map(k=>data[k]);
-  if(settings!==null){assert(object(settings)&&Object.entries(settings).every(([k,v])=>Object.hasOwn(defaults,k)&&typeof v==="string"&&v.length<=40));const s={...defaults,...settings};assert(["2/2","3/3","5/2","1/3","custom"].includes(s.pattern)&&["RUB","EUR","USD"].includes(s.currency));const [on,off]=s.pattern==="custom"?[Number(s.on),Number(s.off)]:s.pattern.split("/").map(Number);assert(["hourly","shift","salary","piece"].includes(s.payMode));const cal=c.calculateCalendar({month:s.month,anchor:s.anchor,on,off,hours:Number(s.hours),breakMinutes:Number(s.break),rate:Number(s.rate)});const rate={hourly:s.rate,shift:s.shiftRate,salary:s.salary,piece:s.pieceRate}[s.payMode];c.calculatePay(cal,{mode:s.payMode,rate:Number(rate),nightBonus:Number(s.nightBonus),coefficient:Number(s.coefficient)});}
+  if(settings!==null){assert(object(settings)&&Object.entries(settings).every(([k,v])=>k==="rateHistory"?c.validRateHistory(v):Object.hasOwn(defaults,k)&&typeof v==="string"&&v.length<=40));const s={...defaults,...settings};assert(["2/2","3/3","5/2","1/3","custom"].includes(s.pattern)&&["RUB","EUR","USD"].includes(s.currency));const [on,off]=s.pattern==="custom"?[Number(s.on),Number(s.off)]:s.pattern.split("/").map(Number);assert(["hourly","shift","salary","piece"].includes(s.payMode));const cal=c.calculateCalendar({month:s.month,anchor:s.anchor,on,off,hours:Number(s.hours),breakMinutes:Number(s.break),rate:Number(s.rate)});const rate={hourly:s.rate,shift:s.shiftRate,salary:s.salary,piece:s.pieceRate}[s.payMode];c.calculatePay(cal,{mode:s.payMode,rate:Number(rate),nightBonus:Number(s.nightBonus),coefficient:Number(s.coefficient)});}
   for(const [v,fn] of [[overrides,c.sanitizeOverrides],[events,c.sanitizeEvents],[templates,c.cleanTemplates],[finance,F.sanitize]])if(v!==null)assert(same(v,fn(v)));
   if(monthly!==null){assert(object(monthly));for(const [m,v] of Object.entries(monthly)){c.dayNumber(m+"-01");assert(object(v)&&Object.keys(v).length===3&&["norm","quantity","bonus"].every(k=>typeof v[k]==="string"&&v[k].length<=40));const n=Number(v.norm),q=Number(v.quantity),b=Number(v.bonus);assert(n>=.25&&n<=744&&Number.isInteger(n*4)&&Number.isInteger(q)&&q>=0&&q<=100000&&Number.isFinite(b)&&b>=0&&b<=10000000&&Math.abs(b*100-Math.round(b*100))<1e-6)}}
   return data;

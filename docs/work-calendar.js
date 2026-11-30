@@ -10,7 +10,18 @@ function validShift(hours,breakMinutes){return Number.isFinite(hours)&&hours>=.2
 function moneyOK(n,max=1000000){return Number.isFinite(n)&&n>=0&&n<=max&&Math.abs(n*100-Math.round(n*100))<1e-6}
 function validTariffs(rows,paidMinutes){return Array.isArray(rows)&&rows.length<=20&&rows.every(r=>r&&typeof r.name==="string"&&r.name.trim().length>0&&r.name.length<=60&&Number.isInteger(r.minutes)&&r.minutes>0&&r.minutes<=1440&&Number.isInteger(r.factor100)&&r.factor100>=100&&r.factor100<=1000)&&rows.reduce((s,r)=>s+r.minutes,0)<=paidMinutes}
 function tariffParts(d){const rows=d.tariffs||[],remaining=d.paidMinutes-rows.reduce((s,r)=>s+r.minutes,0);return [...(remaining>0?[{name:"",minutes:remaining,factor100:100}]:[]),...rows]}
-function tariffBreakdown(c,rate){const groups=new Map();let numerator=0;for(const d of c.entries){if(!d.shift)continue;const cents=Math.round((d.hourlyRate??rate)*100);for(const r of tariffParts(d)){const key=JSON.stringify([r.name,r.factor100]),g=groups.get(key)||{name:r.name,factor100:r.factor100,minutes:0,numerator:0};const n=r.minutes*cents*r.factor100;g.minutes+=r.minutes;g.numerator+=n;numerator+=n;groups.set(key,g)}}let allocated=0;const rows=[...groups.values()].map(g=>{const amount=Math.floor(g.numerator/6000);allocated+=amount;return {...g,amount}});const total=Math.round(numerator/6000);const order=rows.map((r,i)=>({i,rem:r.numerator%6000})).sort((a,b)=>b.rem-a.rem||a.i-b.i);for(let i=0;i<total-allocated;i++)rows[order[i].i].amount++;return {total,rows:rows.map(({numerator,...r})=>r)}}
+const RATE_BASE_DATE="1900-01-01";
+function validRateHistory(raw){
+ if(!raw||typeof raw!=="object"||Array.isArray(raw))return false;
+ return Object.entries(raw).every(([currency,modes])=>["RUB","EUR","USD"].includes(currency)&&modes&&typeof modes==="object"&&!Array.isArray(modes)&&Object.entries(modes).every(([mode,rows])=>["hourly","shift"].includes(mode)&&Array.isArray(rows)&&rows.length>=1&&rows.length<=200&&rows[0]?.from===RATE_BASE_DATE&&rows.every((r,i)=>{try{return !!r&&Object.keys(r).length===2&&Number.isFinite(dayNumber(r.from))&&moneyOK(r.rate)&&(i===0||rows[i-1].from<r.from)}catch{return false}})));
+}
+function rateAt(rows,date,fallback){if(!rows?.length)return fallback;for(let i=rows.length-1;i>=0;i--)if(rows[i].from<=date)return rows[i].rate;return fallback}
+function updateRateHistory(history,currency,mode,from,rate,baseline){
+ if(!validRateHistory(history)||!["RUB","EUR","USD"].includes(currency)||!["hourly","shift"].includes(mode)||!moneyOK(rate)||!moneyOK(baseline))throw Error("rate history");dayNumber(from);
+ const original=history[currency]?.[mode]||[{from:RATE_BASE_DATE,rate:baseline}],rows=[...original.filter(r=>r.from!==from),{from,rate}].sort((a,b)=>a.from.localeCompare(b.from));
+ const next={...history,[currency]:{...history[currency],[mode]:rows}};if(!validRateHistory(next))throw Error("rate history");return next;
+}
+function tariffBreakdown(c,rate,history){const groups=new Map();let numerator=0;for(const d of c.entries){if(!d.shift)continue;const cents=Math.round((d.hourlyRate??rateAt(history,d.date,rate))*100);for(const r of tariffParts(d)){const key=JSON.stringify([r.name,r.factor100]),g=groups.get(key)||{name:r.name,factor100:r.factor100,minutes:0,numerator:0};const n=r.minutes*cents*r.factor100;g.minutes+=r.minutes;g.numerator+=n;numerator+=n;groups.set(key,g)}}let allocated=0;const rows=[...groups.values()].map(g=>{const amount=Math.floor(g.numerator/6000);allocated+=amount;return {...g,amount}});const total=Math.round(numerator/6000);const order=rows.map((r,i)=>({i,rem:r.numerator%6000})).sort((a,b)=>b.rem-a.rem||a.i-b.i);for(let i=0;i<total-allocated;i++)rows[order[i].i].amount++;return {total,rows:rows.map(({numerator,...r})=>r)}}
 function validOverride(v){return v&&typeof v==="object"&&(v.type==="rest"||(["day","night"].includes(v.type)&&validShift(v.hours,v.breakMinutes)&&[v.hourlyRate,v.shiftRate].every(rate=>rate==null||moneyOK(rate))&&(v.tariffs==null||validTariffs(v.tariffs,v.hours*60-v.breakMinutes))))}
 function sanitizeOverrides(raw){
  const out=Object.create(null);
@@ -37,8 +48,8 @@ function calculatePay(c,p){
  if(!["hourly","shift","salary","piece"].includes(mode)||!moneyOK(rate,mode==="salary"?10000000:mode==="piece"?100000:1000000)||!moneyOK(nightBonus)||!moneyOK(bonus,10000000)||!Number.isInteger(quantity)||quantity<0||quantity>100000||!Number.isFinite(norm)||norm<.25||norm>744||!Number.isInteger(norm*4)||!moneyOK(coefficient,10)||coefficient<1)throw Error("pay");
  const cents=n=>Math.round(n*100);
  let base;
- if(mode==="hourly")base=tariffBreakdown(c,rate).total;
- else if(mode==="shift")base=c.entries.reduce((sum,d)=>sum+(d.shift?cents(d.shiftRate??rate):0),0);
+ if(mode==="hourly")base=tariffBreakdown(c,rate,p.rateHistory).total;
+ else if(mode==="shift")base=c.entries.reduce((sum,d)=>sum+(d.shift?cents(d.shiftRate??rateAt(p.rateHistory,d.date,rate)):0),0);
  else if(mode==="salary")base=Math.round(cents(rate)*c.paidMinutes/(norm*60));
  else base=cents(rate)*quantity;
  const adjusted=Math.round(base*cents(coefficient)/100),factor=adjusted-base,night=cents(nightBonus)*c.nightShifts,extra=cents(bonus);
@@ -96,7 +107,7 @@ function calculatePeriod({range,settings,payOptions,monthly={}}){
   const pay=payOptions.mode==="piece"&&!full?null:calculatePay(part,options);
   if(!full)partialMonths++;if(pay===null)complete=false;else total+=pay.total;
   shifts+=part.shifts;paidMinutes+=part.paidMinutes;nightShifts+=part.nightShifts;extraShifts+=part.extraShifts;
-  rows.push({month,full,days:entries.length,shifts:part.shifts,paidMinutes:part.paidMinutes,pay,entries:entries.map(d=>({...d,estimate:dailyPay(d,options)})),tariffs:payOptions.mode==="hourly"?tariffBreakdown(part,options.rate).rows:[]});
+  rows.push({month,full,days:entries.length,shifts:part.shifts,paidMinutes:part.paidMinutes,pay,entries:entries.map(d=>({...d,estimate:dailyPay(d,options)})),tariffs:payOptions.mode==="hourly"?tariffBreakdown(part,options.rate,options.rateHistory).rows:[]});
   const [y,m]=month.split("-").map(Number);month=new Date(Date.UTC(y,m,1)).toISOString().slice(0,7);
  }
  return {...bounds,shifts,paidMinutes,nightShifts,extraShifts,total:complete?total:null,partialMonths,rows};
@@ -106,7 +117,7 @@ function writeBatch(storage,changes){
  try{for(const [key,old,value] of prior){storage.setItem(key,value);written.push([key,old])}}
  catch(error){let rollbackFailed=false;for(const [key,old] of written.reverse()){try{if(old===null)storage.removeItem(key);else storage.setItem(key,old)}catch{rollbackFailed=true}}if(rollbackFailed)throw Error("rollback failed");throw error}
 }
-if(typeof module!=="undefined"&&module.exports)module.exports={calculateCalendar,dayNumber,sanitizeOverrides,calculatePay,tariffBreakdown,validTariffs,dailyPay,cleanEvent,sanitizeEvents,cleanTemplates,shouldSaveShift,bulkDates,bulkPlan,bulkPatch,periodBounds,calculatePeriod,writeBatch};
+if(typeof module!=="undefined"&&module.exports)module.exports={calculateCalendar,dayNumber,sanitizeOverrides,calculatePay,tariffBreakdown,validTariffs,dailyPay,cleanEvent,sanitizeEvents,cleanTemplates,shouldSaveShift,bulkDates,bulkPlan,bulkPatch,periodBounds,calculatePeriod,writeBatch,validRateHistory,rateAt,updateRateHistory};
 if(typeof document!=="undefined"){
  const $=id=>document.getElementById(id);
  const copy={
@@ -130,16 +141,24 @@ if(typeof document!=="undefined"){
  Object.assign(copy.en,{storageFailure:"Could not save data. Check storage access and available space.",storageReadFailure:"Could not read data. Writes are blocked until reload.",storageRollbackFailure:"Could not fully roll back a failed write. Check data after reload.",storageRetry:"Retry saving settings",storageSaved:"Settings saved."});
  let storageBlocked=false,storageNotice="",settingsUnsaved=false;
  function showStorage(){const el=$("work-storage-status");el.hidden=!storageNotice;el.textContent=copy[lang][storageNotice]||"";$("work-storage-retry").hidden=!settingsUnsaved||storageBlocked}
+ Object.assign(copy.ru,{rateHistoryTitle:"История ставок",rateHistoryMode:"Тип ставки",rateHistoryDate:"Действует с",rateHistoryAmount:"Новая ставка",rateHistorySave:"Добавить / изменить",rateHistoryRemove:"Удалить",rateHistoryBaseline:"До первой датированной ставки",rateHistoryEmpty:"Истории пока нет. Используется общая ставка.",rateHistoryHint:"История отдельно для валюты и типа оплаты. При первом добавлении текущая общая ставка фиксируется как исходная для более ранних дат. Это допущение, а не восстановление фактических старых ставок. Для исправления исходной ставки выберите 01.01.1900. Индивидуальная ставка смены важнее истории. Оклад, сдельная оплата, график и доплаты пока не версионируются.",rateHistoryConfirm:"Зафиксировать текущую общую ставку как исходную для более ранних дат?",rateHistoryReplace:"Изменить уже сохранённую ставку? Прогноз за соответствующий период изменится.",rateHistoryDelete:"Удалить датированную ставку? Прогноз будет пересчитан.",rateHistoryError:"Не удалось сохранить историю. Проверьте дату, ставку, настройки и лимит 200 записей.",rateHistorySaved:"История сохранена.",rateHistoryLocked:"Общие ставки с историей изменяются в разделе «История ставок»."});
+ Object.assign(copy.en,{rateHistoryTitle:"Rate history",rateHistoryMode:"Rate type",rateHistoryDate:"Effective from",rateHistoryAmount:"New rate",rateHistorySave:"Add / update",rateHistoryRemove:"Remove",rateHistoryBaseline:"Before first dated rate",rateHistoryEmpty:"No history yet. The general rate is used.",rateHistoryHint:"History is separate by currency and pay type. On first addition the current general rate is fixed as the baseline for earlier dates. This is an assumption, not recovered historical pay. To correct the baseline, choose 1900-01-01. Individual shift rates take precedence. Salary, piecework, schedule and bonuses are not versioned yet.",rateHistoryConfirm:"Fix the current general rate as baseline for earlier dates?",rateHistoryReplace:"Change an existing rate? Forecasts for its period will change.",rateHistoryDelete:"Remove dated rate? Forecasts will be recalculated.",rateHistoryError:"Could not save history. Check date, rate, settings and 200-entry limit.",rateHistorySaved:"History saved.",rateHistoryLocked:"General rates with history are edited in Rate history."});
+ copy.ru.monthlyHint="Премия, объём работ и норма часов сохраняются по месяцам. Общий график и доплаты применяются ко всем месяцам. Почасовые и посменные ставки могут иметь историю.";
+ copy.en.monthlyHint="Bonus, output and target hours are stored by month. General schedule and bonuses apply to all months. Hourly and shift rates can have history.";
+ copy.ru.periodHint=copy.ru.periodHint.replace("по текущим общим настройкам и индивидуальным сменам","по текущим общим настройкам, истории ставок и индивидуальным сменам");
+ copy.en.periodHint=copy.en.periodHint.replace("using current general settings and individual shifts","using current general settings, rate history and individual shifts");
  function get(k){try{return localStorage.getItem(WorkProfiles.key(k))}catch{storageBlocked=true;storageNotice="storageReadFailure";return null}}
  function persist(changes){try{if(storageBlocked)throw Error("blocked");writeBatch(localStorage,changes.map(([k,v])=>[WorkProfiles.key(k),v]));return true}catch(e){if(e.message==="rollback failed"){storageBlocked=true;storageNotice="storageRollbackFailure"}else if(!storageBlocked)storageNotice="storageFailure";showStorage();return false}}
  function editorStorageError(){const el=$("edit-error");el.textContent=copy[lang][storageNotice]||copy[lang].storageFailure;el.hidden=false}
- function saveSettings(){const next=Object.assign(Object.create(null),monthly,{[loadedMonth]:Object.fromEntries(monthlyIds.map(id=>[id,value(id)]))});const ok=persist([[key,JSON.stringify(Object.fromEntries(ids.map(id=>[id,value(id)])))],[monthlyKey,JSON.stringify(next)]]);settingsUnsaved=!ok;if(ok){monthly=next;storageNotice=""}showStorage();return ok}
+ function saveSettings(nextHistory=rateHistory){const next=Object.assign(Object.create(null),monthly,{[loadedMonth]:Object.fromEntries(monthlyIds.map(id=>[id,value(id)]))});const ok=persist([[key,JSON.stringify({...Object.fromEntries(ids.map(id=>[id,value(id)])),...(Object.keys(nextHistory).length?{rateHistory:nextHistory}:{})})],[monthlyKey,JSON.stringify(next)]]);settingsUnsaved=!ok;if(ok){monthly=next;rateHistory=nextHistory;storageNotice=""}showStorage();return ok}
  function put(k,v){return persist([[k,v]])}
  let lang=get("vrstk-lang")==="en"?"en":"ru",theme=get("vrstk-theme")==="light"?"light":"dark";
  const now=new Date(),date=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");
  const defaults={month:date.slice(0,7),anchor:date,pattern:"2/2",on:"2",off:"2",hours:"12",break:"60",rate:"0",currency:"RUB",payMode:"hourly",shiftRate:"0",salary:"0",pieceRate:"0",nightBonus:"0",coefficient:"1"},ids=Object.keys(defaults),key="vrstk-work-calendar-v1";
  function restore(data){for(const id of ids)$(id).value=typeof data?.[id]==="string"?data[id]:defaults[id]}
- try{restore({...defaults,...JSON.parse(get(key)||"{}")})}catch{restore(defaults)}
+ let rateHistory={};
+ try{const saved=JSON.parse(get(key)||"{}");restore({...defaults,...saved});if(saved.rateHistory!==undefined){if(!validRateHistory(saved.rateHistory))throw Error("rate history");rateHistory=saved.rateHistory}}catch{restore(defaults);storageBlocked=true;storageNotice="storageReadFailure"}
+
  const overrideKey="vrstk-work-overrides-v1";
  let overrides=Object.create(null),selected=null,lastResult=null,settingsSignature="";
  try{overrides=sanitizeOverrides(JSON.parse(get(overrideKey)||"{}"))}catch{}
@@ -189,13 +208,23 @@ if(typeof document!=="undefined"){
  function closeEditor(){const previous=selected;selected=null;$("editor").hidden=true;$("edit-error").hidden=true;return previous}
  function focusDate(date){if(date)document.querySelector('[data-date="'+date+'"]')?.focus()}
  function saveOverrides(next){if(!persist([[overrideKey,JSON.stringify(next)]])){editorStorageError();return false}overrides=next;return true}
+ function activeRateHistory(mode){return rateHistory[value("currency")]?.[mode]||[]}
+ function rateHistoryStatus(k){$("rate-history-status").textContent=copy[lang][k]||""}
+ function renderRateHistory(){const t=copy[lang],mode=value("history-mode"),rows=activeRateHistory(mode),list=$("rate-history-list"),fmt=new Intl.NumberFormat(lang==="ru"?"ru-RU":"en-GB",{style:"currency",currency:value("currency")});list.replaceChildren();$("rate").readOnly=activeRateHistory("hourly").length>0;$("shiftRate").readOnly=activeRateHistory("shift").length>0;
+ $("rate-history-currency").textContent=value("currency");$("rate-history-lock").hidden=!$("rate").readOnly&&!$("shiftRate").readOnly;
+ if(!rows.length){list.append(make("p",t.rateHistoryEmpty));return}
+ for(const row of rows){const el=make("div",""),label=make("span",(row.from===RATE_BASE_DATE?t.rateHistoryBaseline:row.from)+" · "+fmt.format(row.rate));el.className="rate-history-row";el.append(label);if(row.from!==RATE_BASE_DATE){const btn=make("button",t.rateHistoryRemove);btn.type="button";btn.addEventListener("click",()=>{if(!lastResult||!confirm(t.rateHistoryDelete))return;const currency=value("currency"),next={...rateHistory,[currency]:{...rateHistory[currency],[mode]:rows.filter(r=>r.from!==row.from)}};if(saveSettings(next)){closeEditor();render();rateHistoryStatus("rateHistorySaved")}else rateHistoryStatus("rateHistoryError")});el.append(btn)}list.append(el)}
+ }
+ document.querySelector('a[href="#rate-history"]').addEventListener("click",()=>{$("rate-history").open=true});
+ $("history-mode").addEventListener("change",()=>{renderRateHistory();rateHistoryStatus("")});
+ $("rate-history-form").addEventListener("submit",e=>{e.preventDefault();try{if(!lastResult||!$("rate-history-form").checkValidity())throw Error("form");const mode=value("history-mode"),currency=value("currency"),from=value("history-date"),rate=number("history-rate"),baseline=number(mode==="hourly"?"rate":"shiftRate"),rows=activeRateHistory(mode),t=copy[lang];const next=updateRateHistory(rateHistory,currency,mode,from,rate,baseline);if(!rows.length&&!confirm(t.rateHistoryConfirm))return;if(rows.some(r=>r.from===from)&&!confirm(t.rateHistoryReplace))return;if(!saveSettings(next))throw Error("storage");closeEditor();render();rateHistoryStatus("rateHistorySaved")}catch{rateHistoryStatus("rateHistoryError")}});
  function render(){
   loadMonth();settingsSignature=JSON.stringify([...ids,...monthlyIds].map(id=>value(id)));
   const t=copy[lang],locale=lang==="ru"?"ru-RU":"en-GB";bulkInvalidate();$("bulk-undo").disabled=!bulkUndo;refreshBulkTemplates();
   document.documentElement.lang=lang;document.documentElement.dataset.theme=theme;WorkProfiles.render(lang);WorkBackup.render(lang);$("work-active-profile").textContent=WorkProfiles.current().name;$("month-prev").setAttribute("aria-label",t.prevMonth);$("month-next").setAttribute("aria-label",t.nextMonth);
   document.title=lang==="ru"?"Календарь смен и калькулятор заработка — VRSTK WORK":"Shift calendar and earnings calculator — VRSTK WORK";
   document.querySelectorAll("[data-tr]").forEach(el=>{el.textContent=t[el.dataset.tr]});showStorage();
-  $("lang").textContent=lang==="ru"?"EN":"RU";$("lang").setAttribute("aria-label",lang==="ru"?"English":"Русский");$("theme").textContent=theme==="dark"?"☀":"☾";$("theme").setAttribute("aria-label",t[theme==="dark"?"light":"dark"]);
+  $("lang").textContent=lang==="ru"?"EN":"RU";$("lang").setAttribute("aria-label",lang==="ru"?"English":"Русский");$("theme").textContent=theme==="dark"?"☀":"☾";$("theme").setAttribute("aria-label",t[theme==="dark"?"light":"dark"]);renderRateHistory();
   const custom=value("pattern")==="custom";$("custom-fields").hidden=!custom;$("on").disabled=$("off").disabled=!custom;
   const mode=value("payMode");document.querySelectorAll("[data-pay-mode]").forEach(el=>{const show=el.dataset.payMode===mode;el.hidden=!show;el.querySelectorAll("input").forEach(i=>i.disabled=!show)});
   try{
@@ -203,8 +232,8 @@ if(typeof document!=="undefined"){
    const [on,off]=custom?[number("on"),number("off")]:value("pattern").split("/").map(Number);
    const scheduleSettings={anchor:value("anchor"),on,off,hours:number("hours"),breakMinutes:number("break"),rate:mode==="hourly"?number("rate"):0,overrides};const r=calculateCalendar({month:value("month"),...scheduleSettings});
    const rateId={hourly:"rate",shift:"shiftRate",salary:"salary",piece:"pieceRate"}[mode];if(!rateId)throw Error("mode");
-   const payOptions={mode,rate:number(rateId),norm:mode==="salary"?number("norm"):160,quantity:mode==="piece"?number("quantity"):0,nightBonus:number("nightBonus"),bonus:number("bonus"),coefficient:number("coefficient")};const pay=calculatePay(r,payOptions);
-   const breakdown=mode==="hourly"?tariffBreakdown(r,number("rate")):null;$("tariff-summary").hidden=!breakdown;const tariffList=$("tariff-summary-rows");tariffList.replaceChildren();if(breakdown){const fmt=new Intl.NumberFormat(locale,{style:"currency",currency:value("currency")});for(const g of breakdown.rows){const row=make("div",""),name=make("dt",(g.name||t.tariffMain)+" ×"+(g.factor100/100)+" · "+Math.floor(g.minutes/60)+":"+String(g.minutes%60).padStart(2,"0")),amount=make("dd",fmt.format(g.amount/100));row.append(name,amount);tariffList.append(row)}}
+   const payOptions={mode,rate:number(rateId),rateHistory:activeRateHistory(mode),norm:mode==="salary"?number("norm"):160,quantity:mode==="piece"?number("quantity"):0,nightBonus:number("nightBonus"),bonus:number("bonus"),coefficient:number("coefficient")};const pay=calculatePay(r,payOptions);
+   const breakdown=mode==="hourly"?tariffBreakdown(r,number("rate"),payOptions.rateHistory):null;$("tariff-summary").hidden=!breakdown;const tariffList=$("tariff-summary-rows");tariffList.replaceChildren();if(breakdown){const fmt=new Intl.NumberFormat(locale,{style:"currency",currency:value("currency")});for(const g of breakdown.rows){const row=make("div",""),name=make("dt",(g.name||t.tariffMain)+" ×"+(g.factor100/100)+" · "+Math.floor(g.minutes/60)+":"+String(g.minutes%60).padStart(2,"0")),amount=make("dd",fmt.format(g.amount/100));row.append(name,amount);tariffList.append(row)}}
    lastResult=r;
    WorkFinance.render({month:value("month"),currency:value("currency"),grossMinor:pay.total,lang});
    if(selected&&!r.entries.some(e=>e.date===selected))closeEditor();
@@ -235,6 +264,6 @@ if(typeof document!=="undefined"){
  $("theme").addEventListener("click",()=>{const next=theme==="dark"?"light":"dark";if(put("vrstk-theme",next)){theme=next;render()}});
  $("work-storage-retry").addEventListener("click",()=>{render();if(!settingsUnsaved&&!storageBlocked&&lastResult){storageNotice="storageSaved";showStorage()}});
  $("reset").addEventListener("click",()=>{closeEditor();restore(defaults);render()});
- $("bulk-start").value=value("month")+"-01";$("bulk-end").value=value("month")+"-01";$("bulk-destination").value=value("month")+"-01";bulkFields();$("period-reference").value=value("month")+"-01";$("period-start").value=value("month")+"-01";$("period-end").value=value("month")+"-01";
+ $("history-date").value=date;$("bulk-start").value=value("month")+"-01";$("bulk-end").value=value("month")+"-01";$("bulk-destination").value=value("month")+"-01";bulkFields();$("period-reference").value=value("month")+"-01";$("period-start").value=value("month")+"-01";$("period-end").value=value("month")+"-01";
  render();
 }
