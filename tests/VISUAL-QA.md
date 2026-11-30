@@ -1,0 +1,3 @@
+# WORK visual QA
+
+Run `node tests/work-visual.cjs` after installing Playwright and Chromium as in Website QA. A fresh isolated local browser context uses synthetic November 2026 shifts and one test advance. No user data or external live service is required. The CI artifact `work-visual-qa` includes viewport screenshots and full-page views of finance, reports and settings, plus month picker, day editor and draft confirmation, in dark/light themes at 320×720, 393×873 and 1440×900. 60 PNGs and a manifest are expected. This is a capture suite, not a pixel-comparison approval or a physical-device test. Review screenshots before merging UI changes. Artifacts expire after 14 days. The production site and storage schema are unchanged.
