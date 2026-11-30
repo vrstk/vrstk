@@ -90,6 +90,7 @@ if(typeof document!=="undefined"){
    const rateId={hourly:"rate",shift:"shiftRate",salary:"salary",piece:"pieceRate"}[mode];if(!rateId)throw Error("mode");
    const pay=calculatePay(r,{mode,rate:number(rateId),norm:mode==="salary"?number("norm"):160,quantity:mode==="piece"?number("quantity"):0,nightBonus:number("nightBonus"),bonus:number("bonus"),coefficient:number("coefficient")});
    lastResult=r;
+   WorkFinance.render({month:value("month"),currency:value("currency"),grossMinor:pay.total,lang});
    if(selected&&!r.entries.some(e=>e.date===selected))closeEditor();
    $("error").hidden=true;$("result-content").hidden=false;
    $("total-shifts").textContent=r.shifts;$("total-night").textContent=r.nightShifts;$("total-extra").textContent=r.extraShifts;
@@ -101,7 +102,7 @@ if(typeof document!=="undefined"){
    for(let i=0;i<r.offset;i++){const blank=make("div","");blank.setAttribute("aria-hidden","true");grid.append(blank)}
    for(const e of r.entries){const cell=make("button","");cell.type="button";cell.dataset.date=e.date;cell.className="work-day"+(e.shift?" is-shift":"")+(e.type==="night"?" is-night":"")+(e.edited?" is-edited":"");const name=e.type==="night"?t.nightShift:e.shift?t.dayShift:t.rest;cell.setAttribute("aria-label",e.date+": "+name+(e.edited?", "+t.edited:""));cell.append(make("strong",e.day),make("small",(e.type==="night"?t.n:e.shift?t.d:t.r)+(e.edited?" *":"")));cell.addEventListener("click",()=>openEditor(e));grid.append(cell)}
    put(key,JSON.stringify(Object.fromEntries(ids.map(id=>[id,value(id)]))));monthly[loadedMonth]=Object.fromEntries(monthlyIds.map(id=>[id,value(id)]));put(monthlyKey,JSON.stringify(monthly));
-  }catch{ lastResult=null;closeEditor();$("error").textContent=t.error;$("error").hidden=false;$("result-content").hidden=true }
+  }catch{ lastResult=null;WorkFinance.render({month:value("month"),currency:value("currency"),grossMinor:null,lang});closeEditor();$("error").textContent=t.error;$("error").hidden=false;$("result-content").hidden=true }
  }
  $("settings").addEventListener("submit",e=>e.preventDefault());const settingsChanged=()=>{const signature=JSON.stringify([...ids,...monthlyIds].map(id=>value(id)));if(signature===settingsSignature)return;closeEditor();render()};$("settings").addEventListener("input",settingsChanged);$("settings").addEventListener("change",settingsChanged);
  $("edit-kind").addEventListener("change",editorFields);
