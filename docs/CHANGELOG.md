@@ -2,6 +2,7 @@
 
 ## Proposed RC 1.0.0-rc.15 / WORK Calendar 0.6.3 functional audit
 - Calendar writes no longer silently swallow storage errors; day editor retains draft, template/restore operations commit in-memory state only after storage succeeds. Multi-key shift/event and settings writes attempt rollback on failure, with explicit critical warning if rollback fails. Not a crash-proof transaction or cross-tab lock. Settings retry and bilingual warnings.
+- Added storage failure unit tests and browser quota simulations for draft preservation, rollback and settings retry.
 - Existing keys unchanged. Historical rate versioning, multi-tab concurrency and full storage hardening remain separate tasks.
 
 ## Proposed RC 1.0.0-rc.14 / WORK Calendar 0.6.2 mobile UX
