@@ -1,0 +1,3 @@
+# VRSTK catalog v0.8.0
+
+Product descriptions reflect the public main README files and Android app Gradle configurations checked 2026-11-30. LUMERYX currently has only README in public main; requirements and implementation not verified. Other projects declare minSdk 26. Gallery Bridge main declares 0.18.0; release API may show newer independent releases. No release versions hardcoded in dynamic cards. Search indexes both language descriptions and features, combines with category filters, no backend. Product pages retain static Russian content and bilingual enhanced content. APK instructions warn about signature mismatch and backing up data. No domain changes. Browser QA pending.

@@ -12,3 +12,6 @@
 
 /* PWA */
 [hidden]{display:none!important}#install-vrstk{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}.pwa-offline{width:min(1200px,calc(100% - 32px));margin:12px auto;padding:10px 14px;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:8px;color:var(--ink)}
+
+/* Extended catalog */
+.catalog-search{margin:0 0 20px;max-width:480px}.catalog-search label{display:block;font-size:14px;font-weight:600;margin-bottom:6px}.catalog-search input{width:100%;padding:12px 14px;min-height:44px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;font:inherit}.catalog-search p{margin:6px 0 0}.catalog-stage{align-self:flex-start;border:1px solid var(--line);border-radius:7px;padding:4px 8px;font-size:12px;color:var(--muted);margin:0 0 12px}.product-overview{max-width:900px}.product-overview .release-pill{display:table}.product-overview h3{margin-top:24px}.detail-main li{margin-bottom:8px}.detail-main ul,.detail-main ol{padding-inline-start:24px}

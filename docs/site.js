@@ -5,6 +5,8 @@ ru:{skip:"К содержанию",navProducts:"Продукты",navAbout:"О �
 en:{skip:"Skip to content",navProducts:"Products",navAbout:"About",headline:"From layout to technology.",intro:"We build digital products. Explore technology. Automate complexity.",browse:"Explore projects ↓",github:"GitHub profile ↗",catalog:"The VRSTK ecosystem",catalogDesc:"Independent products. A shared philosophy.",all:"All",media:"Media",analytics:"Analytics",refresh:"Refresh releases ↻",releaseNote:"Versions and APKs are shown only when published on GitHub Releases.",aboutTitle:"It started with web layout.",aboutText:"VRSTK comes from the consonants of the Russian word for layout. From Figma designs and web interfaces to Android apps, cloud tools and analytics.",aboutPrinciples:"Clear interfaces. Practical automation. Verifiable results.",more:"Explore the brand profile ↗",loading:"Checking releases…",none:"No published stable releases",error:"Unable to check releases",release:"Releases ↗",source:"Source ↗",apk:"No APK in this release",checked:"Release check complete",partial:"Some releases could not be checked. Try again later.",light:"Light theme",dark:"Dark theme",details:"Details →"}};
 Object.assign(translations.ru,{downloadsTitle:"Центр загрузок",downloadsDesc:"Официальные APK из GitHub Releases. Предварительные версии могут содержать ошибки.",stableChannel:"Обычный релиз",previewChannel:"Предварительный релиз",allChannels:"Все выпуски",onlyStable:"Обычные",onlyPreview:"Предварительные",noDownloads:"В выбранном канале нет доступных APK среди проверенных релизов.",previewNone:"Нет предварительных релизов среди последних 30",previewError:"Не удалось проверить предварительные релизы",navDownloads:"Загрузки",available:"Доступные APK",releaseNote:"Проверяются последний обычный релиз и предварительные релизы среди последних 30 выпусков."});
 Object.assign(translations.en,{downloadsTitle:"Download center",downloadsDesc:"Official APKs from GitHub Releases. Pre-releases may contain bugs.",stableChannel:"Regular release",previewChannel:"Pre-release",allChannels:"All channels",onlyStable:"Regular",onlyPreview:"Pre-release",noDownloads:"No available APKs in the selected channel among checked releases.",previewNone:"No pre-release among the latest 30",previewError:"Unable to check pre-releases",navDownloads:"Downloads",available:"Available APKs",releaseNote:"Checks the latest regular release and pre-releases among the latest 30 releases."});
+Object.assign(translations.ru,{searchLabel:"Поиск приложений",searchPlaceholder:"Название или функция",found:"Найдено приложений",noMatches:"Ничего не найдено"});
+Object.assign(translations.en,{searchLabel:"Find applications",searchPlaceholder:"Name or feature",found:"Applications found",noMatches:"No matches"});
 const products=[
 ["LUMERYX","LUMERYX","media","Управление медиаколлекциями","Media collection management","M3 8l9-5 9 5-9 5z M3 12l9 5 9-5 M3 16l9 5 9-5"],
 ["GALLERY BRIDGE","GALLERY-BRIDGE","media","Работа с галереями и облачными хранилищами","Gallery and cloud workflows","M3 5h18v14H3z M3 16l5-5 5 5 3-3 5 5 M16 9h.01"],
@@ -24,18 +26,18 @@ document.title=lang==="ru"?"VRSTK — От вёрстки к технологи�
 document.querySelectorAll("[data-i]").forEach(el=>{el.textContent=t(el.dataset.i)});
 const h=$("h1");const lines=lang==="ru"?["От вёрстки","к технологиям"]:["From layout","to technology"];h.replaceChildren(document.createTextNode(lines[0]),document.createElement("br"),document.createTextNode(lines[1]),node("span","","."));
 $("#lang").textContent=lang==="ru"?"EN":"RU";$("#lang").setAttribute("aria-label",lang==="ru"?"English":"Русский");$("#theme").textContent=theme==="dark"?"☀":"☾";$("#theme").setAttribute("aria-label",t(theme==="dark"?"light":"dark"));$("#refresh").disabled=busy;$("#release-note").textContent=t(status);
-const grid=$("#products-grid");grid.replaceChildren();
+const grid=$("#products-grid");grid.replaceChildren();const query=$("#catalog-query");query.placeholder=t("searchPlaceholder");const terms=query.value.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);let visible=0;
 for(const [name,repo,category,ru,en,path] of products){
-const card=node("article","product");card.hidden=filter!=="all"&&filter!==category;
+const card=node("article","product");const ix=lang==="ru"?0:1,meta=CATALOG_INFO[repo];const hay=[name,repo,ru,en,meta?.status.join(" "),meta?.features.flat().join(" ")].join(" ").toLocaleLowerCase();card.hidden=(filter!=="all"&&filter!==category)||!terms.every(term=>hay.includes(term));if(!card.hidden)visible++;
 const top=node("div","product-top"),symbol=node("div","product-icon");const img=node("img");img.src="assets/products/"+repo.toLowerCase()+".svg";img.alt="";img.width=64;img.height=64;img.addEventListener("error",()=>symbol.replaceChildren(icon(path)),{once:true});symbol.append(img);
-const info=node("div");info.append(node("h3","",name),node("p","small muted","by VRSTK"));top.append(symbol,info);card.append(top,node("p","description",lang==="ru"?ru:en));
+const info=node("div");info.append(node("h3","",name),node("p","small muted","by VRSTK"));top.append(symbol,info);card.append(top,node("p","description",lang==="ru"?ru:en));if(meta)card.append(node("p","catalog-stage",meta.status[ix]));
 const section=node("div","release"),r=results.get(repo),base="https://github.com/vrstk/"+repo;
 for(const kind of ["stable","preview"]){const item=r?.[kind],block=node("div","channel-summary");
 block.append(node("span","small muted",t(kind+"Channel")),node("p","version",item?.state==="ok"?item.tag:t(item?.state==="none"&&kind==="preview"?"previewNone":item?.state==="error"&&kind==="preview"?"previewError":item?.state||"loading"))); 
 if(item?.state==="ok"&&item.assets.length){const downloads=node("div","downloads"+(kind==="preview"?" preview-downloads":""));for(const a of item.assets)downloads.append(link(a.name,a.url));block.append(downloads)}
 section.append(block)}
 const links=node("div","product-links");links.append(link(t("details"),repo.toLowerCase()+".html"),link(t("source"),base),link(t("release"),base+"/releases"));section.append(links);card.append(section);grid.append(card)}
-renderDownloads();showChecked();
+$("#catalog-count").textContent=visible?t("found")+": "+visible:t("noMatches");renderDownloads();showChecked();
 }
 function renderDownloads(){
 const grid=$("#download-grid");grid.replaceChildren();let count=0;
@@ -70,4 +72,4 @@ document.querySelectorAll("[data-channel]").forEach(b=>b.addEventListener("click
 $("#lang").addEventListener("click",()=>{lang=lang==="ru"?"en":"ru";store("vrstk-lang",lang);render()});
 $("#theme").addEventListener("click",()=>{theme=theme==="dark"?"light":"dark";store("vrstk-theme",theme);render()});
 document.querySelectorAll("[data-filter]").forEach(b=>b.addEventListener("click",()=>{filter=b.dataset.filter;document.querySelectorAll("[data-filter]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));render()}));
-$("#refresh").addEventListener("click",()=>check(true));$("#year").textContent=new Date().getFullYear();render();check();
+$("#catalog-query").addEventListener("input",render);$("#refresh").addEventListener("click",()=>check(true));$("#year").textContent=new Date().getFullYear();render();check();
