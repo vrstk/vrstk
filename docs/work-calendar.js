@@ -173,7 +173,7 @@ if(typeof document!=="undefined"){
  $("period-warning").textContent=result.total===null?t.periodPieceHint:result.partialMonths?t.periodPartialHint:"";$("period-output").hidden=false;WorkReports.render({result,currency:value("currency"),events,finance:WorkFinance.reportRecords(),profile:WorkProfiles.current()},lang);
  }catch{$("period-error").textContent=t.periodError;$("period-error").hidden=false}
  }
- document.addEventListener("work-finance-changed",renderPeriod);document.addEventListener("work-profile-changed",()=>{$("work-active-profile").textContent=WorkProfiles.current().name;renderPeriod()});$("period-panel").addEventListener("toggle",renderPeriod);$("period-controls").addEventListener("input",renderPeriod);$("period-controls").addEventListener("change",renderPeriod);
+ document.addEventListener("work-finance-changed",renderPeriod);document.addEventListener("work-profile-changed",()=>{$("work-active-profile").textContent=WorkProfiles.current().name;renderPeriod()});document.querySelector('.work-nav a[href="#period-panel"]').addEventListener("click",()=>{$("period-panel").open=true});$("period-panel").addEventListener("toggle",renderPeriod);$("period-controls").addEventListener("input",renderPeriod);$("period-controls").addEventListener("change",renderPeriod);
  function closeEditor(){const previous=selected;selected=null;$("editor").hidden=true;$("edit-error").hidden=true;return previous}
  function focusDate(date){if(date)document.querySelector('[data-date="'+date+'"]')?.focus()}
  function saveOverrides(){put(overrideKey,JSON.stringify(overrides))}
