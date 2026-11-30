@@ -1,0 +1,2 @@
+# v0.9.1 — Release reliability
+A verified snapshot of public GitHub releases checked 2026-11-30 is bundled in catalog-info.js. Live API remains primary. If a browser request fails while online, display the affected channel's dated backup, not an undated latest claim. Product history also falls back to the snapshot. Offline download links remain hidden. Snapshot is manually refreshed in future maintenance; it is not a live feed. Browser tests simulate HTTP 403. No domain changes.

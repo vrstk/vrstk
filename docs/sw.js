@@ -1,5 +1,5 @@
 "use strict";
-const CACHE="vrstk-shell-v0.9.0";
+const CACHE="vrstk-shell-v0.9.1";
 const root=self.registration.scope;
 const paths=["./","index.html","product.html","site.css","site.js","product.js","pwa.js","manifest.webmanifest","assets/logo-dark.svg","assets/logo-light.svg","assets/symbol-dark.svg","assets/symbol-light.svg","assets/products/lumeryx.svg","assets/products/gallery-bridge.svg","assets/products/media-hub.svg","assets/products/oddyn.svg","assets/products/colvyra.svg","assets/products/screenshots.json","assets/pwa/icon-192.png","assets/pwa/icon-512.png","assets/pwa/maskable-512.png","assets/fonts/fonts.css","assets/fonts/FiraSans-Regular.woff2","assets/fonts/FiraSans-Medium.woff2","assets/fonts/FiraSans-SemiBold.woff2","assets/fonts/FiraSans-Bold.woff2","assets/fonts/FiraSans-ExtraBold.woff2","assets/fonts/FiraCode-Variable.ttf"];
 const pages=["./","index.html","product.html","lumeryx.html","gallery-bridge.html","media-hub.html","oddyn.html","colvyra.html"];
