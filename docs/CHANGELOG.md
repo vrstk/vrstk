@@ -1,5 +1,15 @@
 # VRSTK Website — changelog
 
+## Proposed next RC (1.0.0-rc.3)
+- Free local-first WORK Calendar: repeating shift patterns, custom cycles, monthly hours and gross base earnings estimate, currency selection, local settings, bilingual themes and offline shell.
+- Added calculation and browser regression coverage. Pay estimate excludes premiums, taxes and statutory overtime; no employer payroll claim.
+
+## Proposed next RC (1.0.0-rc.2)
+- Introduced a bilingual VRSTK WORK concept section, separate from released products and APK downloads.
+- Introduced studio capabilities without publishing unconfirmed pricing or contact details.
+- Added regression checks for honest product status and language switching; refreshed PWA cache identifier.
+- No production release or domain changes in this branch.
+
 ## 1.0.0-rc.1 — 2026-11-30
 - Release synchronization triggered by changes to its implementation in main, hourly schedule and manual dispatch.
 - Added sync unit tests and stricter server-side APK asset validation.
