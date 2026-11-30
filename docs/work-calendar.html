@@ -8,7 +8,7 @@
 <link rel="canonical" href="https://vrstk.github.io/vrstk/work-calendar.html">
 <meta property="og:title" content="VRSTK WORK — календарь смен"><meta property="og:description" content="Планируйте смены, часы и базовый заработок."><meta property="og:image" content="https://vrstk.github.io/vrstk/assets/social/vrstk-share.png"><meta property="og:type" content="website">
 <link rel="icon" href="assets/symbol-dark.svg" type="image/svg+xml"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="assets/fonts/fonts.css"><link rel="stylesheet" href="site.css"><link rel="stylesheet" href="work-calendar.css">
-<script src="pwa.js" defer></script><script src="work-calendar.js" defer></script>
+<script src="pwa.js" defer></script><script src="work-finance.js" defer></script><script src="work-calendar.js" defer></script>
 </head>
 <body><a class="skip" href="#main" data-tr="skip">К содержанию</a>
 <header class="wrap top"><a href="./" class="brand" aria-label="VRSTK"><img class="logo dark-logo" src="assets/logo-dark.svg" alt="VRSTK"><img class="logo light-logo" src="assets/logo-light.svg" alt="VRSTK"></a><nav aria-label="Navigation"><a href="./#work" data-tr="back">← К продуктам</a></nav><div class="controls"><button id="lang" type="button" aria-label="English">EN</button><button id="theme" type="button" aria-label="Светлая тема">☀</button></div></header>
@@ -47,4 +47,32 @@
 <div id="edit-rate-field"><label><span data-tr="customRate">Индивидуальная ставка за час или смену</span><input id="edit-rate" type="number" min="0" max="1000000" step=".01"></label><p class="small muted" data-tr="rateHint">Пусто — общая ставка. Применяется только при почасовой оплате или оплате за смену.</p></div><p id="edit-error" role="alert" hidden></p><div class="actions"><button type="submit" class="primary" data-tr="save">Сохранить</button><button type="button" id="edit-cancel" data-tr="cancel">Отмена</button><button type="button" id="edit-restore" data-tr="restore">По графику</button></div>
 </form>
 <p class="small muted" data-tr="note">Оценка до налогов: смены × (длительность − перерыв) × ставка. Без премий, ночных, праздничных и сверхурочных доплат. Вся смена относится к дате начала, включая переход через полночь. Цикл повторяется и до указанной даты. Это не расчётный лист.</p>
-</section></div></main><footer class="wrap footer"><strong>VRSTK</strong><a href="./#work">VRSTK WORK →</a><p class="small muted">© VRSTK</p></footer></body></html>
+</section></div>
+<section class="product work-finance" id="finance" aria-labelledby="finance-title">
+<h2 id="finance-title" data-fin="title">Финансовый журнал</h2><p id="finance-period" class="muted"></p><p class="small muted" data-fin="hint">Операции относятся к выбранному расчётному месяцу и валюте, даже если выплата была позже. Удержания вводятся вручную.</p>
+<div id="finance-unavailable" role="status" hidden data-fin="unavailable">Исправьте параметры календаря для расчёта прогноза.</div>
+<div id="finance-content">
+<div class="work-stats" aria-live="polite">
+<div><span data-fin="accrued">Начислено до удержаний</span><strong id="finance-gross">—</strong></div>
+<div><span data-fin="deducted">Удержано</span><strong id="finance-deductions">—</strong></div>
+<div><span data-fin="net">К выплате</span><strong id="finance-net">—</strong></div>
+<div><span data-fin="received">Получено</span><strong id="finance-paid">—</strong></div>
+<div><span id="finance-balance-label">Остаток к получению</span><strong id="finance-balance">—</strong></div>
+</div>
+<p id="finance-status" role="status"></p>
+<form id="finance-close-form" class="work-settings">
+<label><span data-fin="confirmed">Подтверждённое начисление до удержаний</span><input id="finance-confirmed" type="number" min="0" max="100000000000" step=".01" required></label>
+<div class="actions"><button type="submit" class="primary" data-fin="close">Зафиксировать начисление</button></div>
+</form>
+<div id="finance-closed" hidden><button type="button" id="finance-reopen" data-fin="reopen">Снять фиксацию</button></div>
+<p class="small muted" data-fin="closeHint">Фиксация сохраняет сумму начисления, а не весь календарь. Выплаты и удержания можно добавлять позже.</p>
+<form id="finance-add" class="work-settings work-editor">
+<h3 data-fin="add">Добавить операцию</h3>
+<div class="work-fields"><label><span data-fin="kind">Тип</span><select id="finance-kind"><option value="advance" data-fin="advance">Аванс</option><option value="payment" data-fin="payment">Выплата</option><option value="deduction" data-fin="deduction">Удержание</option></select></label><label><span data-fin="date">Дата операции</span><input id="finance-date" type="date" min="1900-01-01" max="2100-12-31" required></label></div>
+<label><span data-fin="amount">Сумма</span><input id="finance-amount" type="number" min=".01" max="100000000000" step=".01" required></label>
+<label><span data-fin="comment">Комментарий</span><input id="finance-comment" type="text" maxlength="160"></label>
+<button type="submit" data-fin="save">Добавить</button>
+</form>
+<p id="finance-error" role="alert" hidden></p>
+<h3 data-fin="history">История операций</h3><div id="finance-history"></div>
+</div></section></main><footer class="wrap footer"><strong>VRSTK</strong><a href="./#work">VRSTK WORK →</a><p class="small muted">© VRSTK</p></footer></body></html>

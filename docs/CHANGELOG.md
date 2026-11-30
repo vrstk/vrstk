@@ -1,5 +1,10 @@
 # VRSTK Website — changelog
 
+## Proposed RC 1.0.0-rc.6 / WORK Calendar 0.4.0
+- Month- and currency-specific local financial journal: advances, payments, deductions and comments, signed balance, confirmed gross accrual separate from forecast.
+- Fixing accrual preserves amount despite schedule or rate changes; does not freeze calendar. Deductions manual; balance is not a legal debt determination. Delete/reopen require confirmation. Up to 1,000 operations per month/currency, no server or cross-device sync.
+- Unit and browser tests for persistence, currency/month separation and fixation.
+
 ## Proposed RC 1.0.0-rc.5 / WORK Calendar 0.3.0
 - Independently stored per-date hourly and per-shift rate overrides; no accidental conversion between units.
 - Hourly, per-shift, prorated salary and piecework estimates, with optional individual shift rate, base multiplier, flat night shift bonus and monthly bonus.
