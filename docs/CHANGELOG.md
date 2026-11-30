@@ -2,6 +2,7 @@
 
 ## Proposed RC 1.0.0-rc.17 / WORK Calendar 0.6.4 UI/UX
 - Native modal day editor: bottom sheet on narrow screens, centered dialog on desktop, scrollable content with persistent action footer, Escape/close/cancel, focus restoration, no accidental backdrop dismissal. Live shift estimate follows rate history and individual tariffs; piecework remains unavailable by day. Success snackbar after durable save/restore. No storage schema changes.
+- Wait for actual modal geometry after entrance animation in browser tests. Warn before discarding modified day drafts; Escape, close and cancel respect the confirmation. Native confirmation is temporary pending the shared branded dialog component.
 
 ## Proposed RC 1.0.0-rc.16 / WORK Calendar rate history
 - Optional effective-date hourly and per-shift rate history per profile and currency. On first entry, explicit confirmation fixes existing general rate as baseline, not inferred past pay. Individual shift rates take precedence. Reports and tariff breakdown use same history. Up to 200 entries per currency/mode. Salary, piecework, schedules and bonuses remain unversioned. Confirmed finance unchanged.
