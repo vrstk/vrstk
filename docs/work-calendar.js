@@ -179,7 +179,7 @@ if(typeof document!=="undefined"){
  function render(){
   loadMonth();settingsSignature=JSON.stringify([...ids,...monthlyIds].map(id=>value(id)));
   const t=copy[lang],locale=lang==="ru"?"ru-RU":"en-GB";bulkInvalidate();$("bulk-undo").disabled=!bulkUndo;refreshBulkTemplates();
-  document.documentElement.lang=lang;document.documentElement.dataset.theme=theme;WorkProfiles.render(lang);
+  document.documentElement.lang=lang;document.documentElement.dataset.theme=theme;WorkProfiles.render(lang);WorkBackup.render(lang);
   document.title=lang==="ru"?"Календарь смен и калькулятор заработка — VRSTK WORK":"Shift calendar and earnings calculator — VRSTK WORK";
   document.querySelectorAll("[data-tr]").forEach(el=>{el.textContent=t[el.dataset.tr]});
   $("lang").textContent=lang==="ru"?"EN":"RU";$("lang").setAttribute("aria-label",lang==="ru"?"English":"Русский");$("theme").textContent=theme==="dark"?"☀":"☾";$("theme").setAttribute("aria-label",t[theme==="dark"?"light":"dark"]);
