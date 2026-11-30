@@ -7,11 +7,12 @@ function dayNumber(s){
  return t/DAY;
 }
 function validShift(hours,breakMinutes){return Number.isFinite(hours)&&hours>=.25&&hours<=24&&Number.isInteger(hours*4)&&Number.isInteger(breakMinutes)&&breakMinutes>=0&&breakMinutes<hours*60}
-function validOverride(v){return v&&typeof v==="object"&&(v.type==="rest"||(["day","night"].includes(v.type)&&validShift(v.hours,v.breakMinutes)))}
+function moneyOK(n,max=1000000){return Number.isFinite(n)&&n>=0&&n<=max&&Math.abs(n*100-Math.round(n*100))<1e-6}
+function validOverride(v){return v&&typeof v==="object"&&(v.type==="rest"||(["day","night"].includes(v.type)&&validShift(v.hours,v.breakMinutes)&&[v.hourlyRate,v.shiftRate].every(rate=>rate==null||moneyOK(rate))))}
 function sanitizeOverrides(raw){
  const out=Object.create(null);
  if(!raw||typeof raw!=="object"||Array.isArray(raw))return out;
- for(const [date,v] of Object.entries(raw)){try{dayNumber(date);if(validOverride(v))out[date]=v.type==="rest"?{type:"rest"}:{type:v.type,hours:v.hours,breakMinutes:v.breakMinutes}}catch{}}
+ for(const [date,v] of Object.entries(raw)){try{dayNumber(date);if(validOverride(v))out[date]=v.type==="rest"?{type:"rest"}:{type:v.type,hours:v.hours,breakMinutes:v.breakMinutes,...(v.hourlyRate==null?{}:{hourlyRate:v.hourlyRate}),...(v.shiftRate==null?{}:{shiftRate:v.shiftRate})}}catch{}}
  return out;
 }
 function calculateCalendar(o){
@@ -23,12 +24,24 @@ function calculateCalendar(o){
  const date=o.month+"-"+String(i+1).padStart(2,"0"), planned=(((first+i-anchor)%cycle)+cycle)%cycle<on, v=overrides[date];
  const type=v?v.type:planned?"day":"rest",shift=type!=="rest";
  const duration=shift?(v?v.hours:hours):0,pause=shift?(v?v.breakMinutes:breakMinutes):0;
- return {day:i+1,date,planned,shift,type,hours:duration,breakMinutes:pause,paidMinutes:duration*60-pause,edited:!!v};
+ return {day:i+1,date,planned,shift,type,hours:duration,breakMinutes:pause,paidMinutes:duration*60-pause,hourlyRate:v?.hourlyRate??null,shiftRate:v?.shiftRate??null,edited:!!v};
  });
  const shifts=entries.filter(d=>d.shift).length,paidMinutes=entries.reduce((s,d)=>s+d.paidMinutes,0),nightShifts=entries.filter(d=>d.type==="night").length,extraShifts=entries.filter(d=>d.shift&&!d.planned).length;
  return {entries,shifts,paidMinutes,nightShifts,extraShifts,grossMinor:Math.round(paidMinutes*Math.round(rate*100)/60),offset:(new Date(first*DAY).getUTCDay()+6)%7};
 }
-if(typeof module!=="undefined"&&module.exports)module.exports={calculateCalendar,dayNumber,sanitizeOverrides};
+function calculatePay(c,p){
+ const {mode="hourly",rate=0,norm=160,quantity=0,nightBonus=0,bonus=0,coefficient=1}=p;
+ if(!["hourly","shift","salary","piece"].includes(mode)||!moneyOK(rate,mode==="salary"?10000000:mode==="piece"?100000:1000000)||!moneyOK(nightBonus)||!moneyOK(bonus,10000000)||!Number.isInteger(quantity)||quantity<0||quantity>100000||!Number.isFinite(norm)||norm<.25||norm>744||!Number.isInteger(norm*4)||!moneyOK(coefficient,10)||coefficient<1)throw Error("pay");
+ const cents=n=>Math.round(n*100);
+ let base;
+ if(mode==="hourly")base=Math.round(c.entries.reduce((sum,d)=>sum+(d.shift?d.paidMinutes*cents(d.hourlyRate??rate):0),0)/60);
+ else if(mode==="shift")base=c.entries.reduce((sum,d)=>sum+(d.shift?cents(d.shiftRate??rate):0),0);
+ else if(mode==="salary")base=Math.round(cents(rate)*c.paidMinutes/(norm*60));
+ else base=cents(rate)*quantity;
+ const adjusted=Math.round(base*cents(coefficient)/100),factor=adjusted-base,night=cents(nightBonus)*c.nightShifts,extra=cents(bonus);
+ return {base,factor,night,bonus:extra,total:adjusted+night+extra};
+}
+if(typeof module!=="undefined"&&module.exports)module.exports={calculateCalendar,dayNumber,sanitizeOverrides,calculatePay};
 if(typeof document!=="undefined"){
  const $=id=>document.getElementById(id);
  const copy={
@@ -37,53 +50,62 @@ if(typeof document!=="undefined"){
  };
  Object.assign(copy.ru,{editHint:"Нажмите на дату, чтобы изменить смену.",editTitle:"Редактирование дня",dayShift:"Дневная смена",nightShift:"Ночная смена",kind:"Тип дня",save:"Сохранить",cancel:"Отмена",restore:"По графику",editError:"Проверьте длительность и перерыв.",night:"Ночные смены",extra:"Внеплановые смены",edited:"Изменено вручную",n:"Н",d:"Д",note:"Оценка до налогов: сумма оплачиваемых минут × почасовая ставка. Без премий, ночных, праздничных и сверхурочных доплат. Ночная смена — отметка типа смены, а не расчёт ночных часов. Вся смена относится к дате начала. Цикл повторяется и до указанной даты. Это не расчётный лист."});
  Object.assign(copy.en,{editHint:"Select a date to edit its shift.",editTitle:"Edit day",dayShift:"Day shift",nightShift:"Night shift",kind:"Day type",save:"Save",cancel:"Cancel",restore:"Use schedule",editError:"Check shift length and break.",night:"Night shifts",extra:"Extra shifts",edited:"Manually edited",n:"N",d:"D",note:"Gross estimate: total paid minutes × hourly rate. Excludes bonuses, night, holiday and overtime premiums and taxes. Night shift is a label, not a calculation of night hours. Entire shifts count on their start dates. The cycle repeats before the anchor date too. Not a payslip."});
+ Object.assign(copy.ru,{"payMode":"Система оплаты","hourly":"Почасовая","perShift":"За смену","salaryMode":"Окладная","piece":"Сдельная","shiftRate":"Ставка за смену","salary":"Оклад за норму часов","norm":"Норма часов за месяц","pieceRate":"Цена за единицу","quantity":"Единиц за выбранный месяц","nightBonus":"Доплата за ночную смену","bonus":"Премия за выбранный месяц","coefficient":"Коэффициент к базовому заработку","payDetails":"Начисления","basePay":"База","factorPay":"Надбавка по коэффициенту","nightPay":"Ночные доплаты","bonusPay":"Премия","totalGross":"Итого до налогов","customRate":"Индивидуальная ставка за час или смену","rateHint":"Пусто — общая ставка. Ставки за час и за смену сохраняются независимо.","monthlyHint":"Премия, объём работ и норма часов сохраняются отдельно для выбранного месяца. Общие ставки и график применяются ко всем месяцам.","reset":"Сбросить общие настройки","note":"Оклад пропорционален оплачиваемым часам относительно введённой нормы, без ограничения сверху. Сдельная оплата = цена × объём. Коэффициент применяется только к базе; ночная доплата — за смену с отметкой «ночная», не за отдельные ночные часы. Вся смена относится к дате начала. Без налогов и автоматических законодательных доплат. Это оценка, не расчётный лист."});
+ Object.assign(copy.en,{"payMode":"Pay method","hourly":"Hourly","perShift":"Per shift","salaryMode":"Salary","piece":"Piecework","shiftRate":"Pay per shift","salary":"Salary for target hours","norm":"Monthly target hours","pieceRate":"Price per unit","quantity":"Units in selected month","nightBonus":"Bonus per night shift","bonus":"Bonus for selected month","coefficient":"Base pay multiplier","payDetails":"Pay breakdown","basePay":"Base","factorPay":"Multiplier addition","nightPay":"Night shift bonuses","bonusPay":"Bonus","totalGross":"Total before taxes","customRate":"Individual hourly or shift rate","rateHint":"Blank uses the default rate. Hourly and per-shift overrides are stored independently.","monthlyHint":"Bonus, output and target hours are stored separately for each month. General rates and schedules apply to all months.","reset":"Reset general settings","note":"Salary is proportional to paid hours versus the entered target, without a cap. Piecework = price × output. Multiplier applies only to base pay; night bonus applies to every shift marked night, not individual night hours. Entire shifts count on their start dates. Excludes taxes and automatic statutory premiums. An estimate, not a payslip."});
  function get(k){try{return localStorage.getItem(k)}catch{return null}}
  function put(k,v){try{localStorage.setItem(k,v)}catch{}}
  let lang=get("vrstk-lang")==="en"?"en":"ru",theme=get("vrstk-theme")==="light"?"light":"dark";
  const now=new Date(),date=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");
- const defaults={month:date.slice(0,7),anchor:date,pattern:"2/2",on:"2",off:"2",hours:"12",break:"60",rate:"0",currency:"RUB"},ids=Object.keys(defaults),key="vrstk-work-calendar-v1";
+ const defaults={month:date.slice(0,7),anchor:date,pattern:"2/2",on:"2",off:"2",hours:"12",break:"60",rate:"0",currency:"RUB",payMode:"hourly",shiftRate:"0",salary:"0",pieceRate:"0",nightBonus:"0",coefficient:"1"},ids=Object.keys(defaults),key="vrstk-work-calendar-v1";
  function restore(data){for(const id of ids)$(id).value=typeof data?.[id]==="string"?data[id]:defaults[id]}
  try{restore({...defaults,...JSON.parse(get(key)||"{}")})}catch{restore(defaults)}
  const overrideKey="vrstk-work-overrides-v1";
  let overrides=Object.create(null),selected=null,lastResult=null,settingsSignature="";
  try{overrides=sanitizeOverrides(JSON.parse(get(overrideKey)||"{}"))}catch{}
+ const monthlyKey="vrstk-work-month-pay-v1",monthlyDefaults={norm:"160",quantity:"0",bonus:"0"},monthlyIds=Object.keys(monthlyDefaults);
+ let monthly=Object.create(null),loadedMonth=null;
+ try{const raw=JSON.parse(get(monthlyKey)||"{}");if(raw&&typeof raw==="object"&&!Array.isArray(raw))for(const [m,v] of Object.entries(raw)){try{dayNumber(m+"-01");if(v&&typeof v==="object")monthly[m]=Object.fromEntries(monthlyIds.map(id=>[id,typeof v[id]==="string"?v[id]:monthlyDefaults[id]]))}catch{}}}catch{}
+ function loadMonth(){const m=$("month").value;if(m===loadedMonth)return;loadedMonth=m;for(const id of monthlyIds)$(id).value=monthly[m]?.[id]??monthlyDefaults[id]}
  const value=id=>$(id).value;
  const number=id=>$(id).valueAsNumber;
  function make(tag,txt){const el=document.createElement(tag);el.textContent=txt;return el}
- function editorFields(){const rest=value("edit-kind")==="rest";$("edit-fields").hidden=rest;$("edit-hours").disabled=$("edit-break").disabled=rest}
- function openEditor(entry){selected=entry.date;$("edit-date").textContent=entry.date;$("edit-kind").value=entry.type;$("edit-hours").value=entry.shift?entry.hours:value("hours");$("edit-break").value=entry.shift?entry.breakMinutes:value("break");$("edit-error").hidden=true;editorFields();$("editor").hidden=false;$("edit-kind").focus()}
+ function editorFields(){const rest=value("edit-kind")==="rest";$("edit-fields").hidden=rest;$("edit-hours").disabled=$("edit-break").disabled=rest;const useRate=["hourly","shift"].includes(value("payMode"));$("edit-rate-field").hidden=rest||!useRate;$("edit-rate").disabled=rest||!useRate}
+ function openEditor(entry){selected=entry.date;$("edit-date").textContent=entry.date;$("edit-kind").value=entry.type;$("edit-hours").value=entry.shift?entry.hours:value("hours");$("edit-break").value=entry.shift?entry.breakMinutes:value("break");$("edit-rate").value=(value("payMode")==="shift"?entry.shiftRate:entry.hourlyRate)??"";$("edit-error").hidden=true;editorFields();$("editor").hidden=false;$("edit-kind").focus()}
  function closeEditor(){const previous=selected;selected=null;$("editor").hidden=true;$("edit-error").hidden=true;return previous}
  function focusDate(date){if(date)document.querySelector('[data-date="'+date+'"]')?.focus()}
  function saveOverrides(){put(overrideKey,JSON.stringify(overrides))}
  function render(){
-  settingsSignature=JSON.stringify(ids.map(id=>value(id)));
+  loadMonth();settingsSignature=JSON.stringify([...ids,...monthlyIds].map(id=>value(id)));
   const t=copy[lang],locale=lang==="ru"?"ru-RU":"en-GB";
   document.documentElement.lang=lang;document.documentElement.dataset.theme=theme;
   document.title=lang==="ru"?"Календарь смен и калькулятор заработка — VRSTK WORK":"Shift calendar and earnings calculator — VRSTK WORK";
   document.querySelectorAll("[data-tr]").forEach(el=>{el.textContent=t[el.dataset.tr]});
   $("lang").textContent=lang==="ru"?"EN":"RU";$("lang").setAttribute("aria-label",lang==="ru"?"English":"Русский");$("theme").textContent=theme==="dark"?"☀":"☾";$("theme").setAttribute("aria-label",t[theme==="dark"?"light":"dark"]);
   const custom=value("pattern")==="custom";$("custom-fields").hidden=!custom;$("on").disabled=$("off").disabled=!custom;
+  const mode=value("payMode");document.querySelectorAll("[data-pay-mode]").forEach(el=>{const show=el.dataset.payMode===mode;el.hidden=!show;el.querySelectorAll("input").forEach(i=>i.disabled=!show)});
   try{
    if(!$("settings").checkValidity()||!["RUB","EUR","USD"].includes(value("currency"))||!["2/2","3/3","5/2","1/3","custom"].includes(value("pattern")))throw Error("form");
    const [on,off]=custom?[number("on"),number("off")]:value("pattern").split("/").map(Number);
-   const r=calculateCalendar({month:value("month"),anchor:value("anchor"),on,off,hours:number("hours"),breakMinutes:number("break"),rate:number("rate"),overrides});
+   const r=calculateCalendar({month:value("month"),anchor:value("anchor"),on,off,hours:number("hours"),breakMinutes:number("break"),rate:mode==="hourly"?number("rate"):0,overrides});
+   const rateId={hourly:"rate",shift:"shiftRate",salary:"salary",piece:"pieceRate"}[mode];if(!rateId)throw Error("mode");
+   const pay=calculatePay(r,{mode,rate:number(rateId),norm:mode==="salary"?number("norm"):160,quantity:mode==="piece"?number("quantity"):0,nightBonus:number("nightBonus"),bonus:number("bonus"),coefficient:number("coefficient")});
    lastResult=r;
    if(selected&&!r.entries.some(e=>e.date===selected))closeEditor();
    $("error").hidden=true;$("result-content").hidden=false;
    $("total-shifts").textContent=r.shifts;$("total-night").textContent=r.nightShifts;$("total-extra").textContent=r.extraShifts;
    $("total-hours").textContent=Math.floor(r.paidMinutes/60)+":"+String(r.paidMinutes%60).padStart(2,"0");
-   $("total-pay").textContent=new Intl.NumberFormat(locale,{style:"currency",currency:value("currency")}).format(r.grossMinor/100);
+   const money=new Intl.NumberFormat(locale,{style:"currency",currency:value("currency")});for(const [id,n] of [["total-pay",pay.total],["pay-base",pay.base],["pay-factor",pay.factor],["pay-night",pay.night],["pay-bonus",pay.bonus]])$(id).textContent=money.format(n/100);
    $("calendar-title").textContent=new Intl.DateTimeFormat(locale,{month:"long",year:"numeric",timeZone:"UTC"}).format(new Date(value("month")+"-01T00:00:00Z"));
    $("weekdays").replaceChildren(...t.week.map(d=>make("span",d)));
    const grid=$("calendar");grid.replaceChildren();
    for(let i=0;i<r.offset;i++){const blank=make("div","");blank.setAttribute("aria-hidden","true");grid.append(blank)}
    for(const e of r.entries){const cell=make("button","");cell.type="button";cell.dataset.date=e.date;cell.className="work-day"+(e.shift?" is-shift":"")+(e.type==="night"?" is-night":"")+(e.edited?" is-edited":"");const name=e.type==="night"?t.nightShift:e.shift?t.dayShift:t.rest;cell.setAttribute("aria-label",e.date+": "+name+(e.edited?", "+t.edited:""));cell.append(make("strong",e.day),make("small",(e.type==="night"?t.n:e.shift?t.d:t.r)+(e.edited?" *":"")));cell.addEventListener("click",()=>openEditor(e));grid.append(cell)}
-   put(key,JSON.stringify(Object.fromEntries(ids.map(id=>[id,value(id)]))));
+   put(key,JSON.stringify(Object.fromEntries(ids.map(id=>[id,value(id)]))));monthly[loadedMonth]=Object.fromEntries(monthlyIds.map(id=>[id,value(id)]));put(monthlyKey,JSON.stringify(monthly));
   }catch{ lastResult=null;closeEditor();$("error").textContent=t.error;$("error").hidden=false;$("result-content").hidden=true }
  }
- $("settings").addEventListener("submit",e=>e.preventDefault());const settingsChanged=()=>{const signature=JSON.stringify(ids.map(id=>value(id)));if(signature===settingsSignature)return;closeEditor();render()};$("settings").addEventListener("input",settingsChanged);$("settings").addEventListener("change",settingsChanged);
+ $("settings").addEventListener("submit",e=>e.preventDefault());const settingsChanged=()=>{const signature=JSON.stringify([...ids,...monthlyIds].map(id=>value(id)));if(signature===settingsSignature)return;closeEditor();render()};$("settings").addEventListener("input",settingsChanged);$("settings").addEventListener("change",settingsChanged);
  $("edit-kind").addEventListener("change",editorFields);
- $("editor").addEventListener("submit",e=>{e.preventDefault();if(!selected||!lastResult)return;const type=value("edit-kind"),v=type==="rest"?{type}:{type,hours:number("edit-hours"),breakMinutes:number("edit-break")};if(!validOverride(v)){$("edit-error").textContent=copy[lang].editError;$("edit-error").hidden=false;return}overrides[selected]=v;saveOverrides();const date=closeEditor();render();focusDate(date)});
+ $("editor").addEventListener("submit",e=>{e.preventDefault();if(!selected||!lastResult)return;const type=value("edit-kind"),previous=overrides[selected]||{},mode=value("payMode"),v=type==="rest"?{type}:{type,hours:number("edit-hours"),breakMinutes:number("edit-break"),...(previous.hourlyRate==null?{}:{hourlyRate:previous.hourlyRate}),...(previous.shiftRate==null?{}:{shiftRate:previous.shiftRate})};if(type!=="rest"&&["hourly","shift"].includes(mode)){const field=mode==="hourly"?"hourlyRate":"shiftRate";if(value("edit-rate")==="")delete v[field];else v[field]=number("edit-rate")}if(!validOverride(v)){$("edit-error").textContent=copy[lang].editError;$("edit-error").hidden=false;return}overrides[selected]=v;saveOverrides();const date=closeEditor();render();focusDate(date)});
  $("edit-cancel").addEventListener("click",()=>focusDate(closeEditor()));
  $("edit-restore").addEventListener("click",()=>{if(!selected)return;delete overrides[selected];saveOverrides();const date=closeEditor();render();focusDate(date)});
  $("lang").addEventListener("click",()=>{lang=lang==="ru"?"en":"ru";put("vrstk-lang",lang);render()});
