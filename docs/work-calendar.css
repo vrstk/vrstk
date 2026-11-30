@@ -4,3 +4,5 @@
 .work-pay{margin:0 0 24px}.work-pay>div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}.work-pay dt{color:var(--muted)}.work-pay dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;min-width:0}.work-settings [data-pay-mode]{display:grid;gap:12px}
 
 .work-finance{margin:0 0 32px}.work-finance .work-settings{display:grid;gap:12px;max-width:680px}.finance-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}.finance-row>div{flex:1;min-width:120px;overflow-wrap:anywhere}.finance-row p{margin:0}.finance-row>span{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.work-finance #finance-error{border-left:3px solid var(--accent);padding:10px}
+
+#edit-tariffs{min-width:0;border:1px solid var(--line);border-radius:8px;padding:12px}#tariff-rows{display:grid;gap:12px}.tariff-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border-bottom:1px solid var(--line);padding-bottom:12px}.tariff-row label:first-child,.tariff-row button{grid-column:1/-1}

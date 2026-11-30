@@ -1,5 +1,9 @@
 # VRSTK Website — changelog
 
+## Proposed RC 1.0.0-rc.7 / WORK Calendar 0.4.1
+- Hourly shifts support up to 20 named tariff segments with integer minutes and configurable multipliers; remaining paid minutes use the base rate. Monthly tariff breakdown reconciles to rounded base pay. Existing records preserved. Global multiplier applies additionally; non-hourly modes ignore tariff segments.
+- Roadmap updated: 0.4.2 informative calendar, events and templates; 0.4.3 bulk editing; 0.4.4 flexible pay periods; 0.5.0 reports; 0.6.x profiles and backup; 0.7.0 Android; 0.8.0 PRO; 0.9.0 QA; 1.0.0 commercial release.
+
 ## Proposed RC 1.0.0-rc.6 / WORK Calendar 0.4.0
 - Month- and currency-specific local financial journal: advances, payments, deductions and comments, signed balance, confirmed gross accrual separate from forecast.
 - Fixing accrual preserves amount despite schedule or rate changes; does not freeze calendar. Deductions manual; balance is not a legal debt determination. Delete/reopen require confirmation. Up to 1,000 operations per month/currency, no server or cross-device sync.
