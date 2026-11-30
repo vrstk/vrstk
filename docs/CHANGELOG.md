@@ -1,5 +1,9 @@
 # VRSTK Website — changelog
 
+## Proposed RC 1.0.0-rc.14 / WORK Calendar 0.6.2 mobile UX
+- Calendar first, compact month controls, quick navigation, editor immediately after calendar, optional accrual details. Profile management and backup moved below primary workspace. No changes to data keys or calculation rules.
+- Landing page accurately describes available free web app, Android still unreleased. Updated bilingual browser assertions; reports navigation opens the corresponding section. Regression example: November 2026, 21 shifts, 168 hours, 700/hour with two shifts at 720/hour = 117920.
+
 ## Proposed RC 1.0.0-rc.13 / WORK Calendar 0.6.1
 - Versioned JSON backups for all profiles or current profile, SHA-256 integrity check, strict validation, preview and additive import with fresh IDs and registry commit last. Existing records untouched; 20-profile limit, 8 MiB payload limit. Unencrypted; keep private. Preferences recorded but not applied on import.
 - Secondary profile deletion requires confirmation and typed DELETE; main protected. Local files only, no cloud sync. Export before deleting. Added backup tests.
