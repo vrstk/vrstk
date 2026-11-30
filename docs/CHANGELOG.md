@@ -1,0 +1,40 @@
+# VRSTK Website — changelog
+
+## 1.0.0-rc.1 — 2026-11-30
+- Release synchronization triggered by changes to its implementation in main, hourly schedule and manual dispatch.
+- Added sync unit tests and stricter server-side APK asset validation.
+- Versioned PWA shell, public website and workflow links in profile README.
+- Stable release pending successful RC CI, actual synchronization and Pages deployment, device verification.
+
+## 0.9.2
+Hourly release snapshot synchronization and three-tier release data fallback.
+
+## 0.9.1
+Dated bundled fallback for GitHub API errors; offline APK links hidden.
+
+## 0.9.0
+Website QA (Node static checks and Chromium smoke tests), release sorting and offline handling.
+
+## 0.8.0
+Bilingual searchable catalog and documented product features, limits and installation requirements.
+
+## 0.7.0
+Static product URLs, metadata, sitemap and social previews.
+
+## 0.6.0
+Local Fira fonts, session cache and PWA updates.
+
+## 0.5.0
+Installable PWA and offline shell.
+
+## 0.4.0
+Product artwork and screenshot registry.
+
+## 0.3.0
+Download Center and separate release channels.
+
+## 0.2.0
+Individual product pages and release history.
+
+## 0.1.0
+Initial bilingual responsive site.

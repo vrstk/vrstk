@@ -6,6 +6,12 @@
 <p align="center"><em>Ideas into Technology.</em><br>DESIGN · DEVELOPMENT · INTELLIGENCE</p>
 <p align="center"><a href="https://vrstk.ru">vrstk.ru</a> · <a href="https://github.com/vrstk?tab=repositories">Репозитории</a></p>
 
+## Website / Сайт
+
+[Открыть VRSTK](https://vrstk.github.io/vrstk/) · [Центр загрузок](https://vrstk.github.io/vrstk/#downloads) · [Website QA](https://github.com/vrstk/vrstk/actions/workflows/website-qa.yml) · [Release Sync](https://github.com/vrstk/vrstk/actions/workflows/release-sync.yml)
+
+Статус сайта: **1.0.0-rc.1** — кандидат на стабильный выпуск. / Release candidate.
+
 ## О VRSTK / About
 
 VRSTK — независимый бренд цифровых разработок. Название возникло из согласных букв слова «вёрстка»: ВРСТК → VRSTK. От интерфейсов по макетам Figma — к Android-приложениям, автоматизации, облачным сервисам и аналитике.
