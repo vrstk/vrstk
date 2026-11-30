@@ -1,5 +1,9 @@
 # VRSTK Website — changelog
 
+## Proposed RC 1.0.0-rc.16 / WORK Calendar rate history
+- Optional effective-date hourly and per-shift rate history per profile and currency. On first entry, explicit confirmation fixes existing general rate as baseline, not inferred past pay. Individual shift rates take precedence. Reports and tariff breakdown use same history. Up to 200 entries per currency/mode. Salary, piecework, schedules and bonuses remain unversioned. Confirmed finance unchanged.
+- Optional history field in existing settings; old backups without history remain accepted. New backups include history, which older builds cannot import. No storage key changes.
+
 ## Proposed RC 1.0.0-rc.15 / WORK Calendar 0.6.3 functional audit
 - Calendar writes no longer silently swallow storage errors; day editor retains draft, template/restore operations commit in-memory state only after storage succeeds. Multi-key shift/event and settings writes attempt rollback on failure, with explicit critical warning if rollback fails. Not a crash-proof transaction or cross-tab lock. Settings retry and bilingual warnings.
 - Added storage failure unit tests and browser quota simulations for draft preservation, rollback and settings retry.

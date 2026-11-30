@@ -25,3 +25,5 @@
 @media(max-width:360px){.work-pay dd{white-space:normal;overflow-wrap:anywhere}}
 
 .work-storage p{border-left:4px solid var(--accent);padding:10px 12px;background:var(--bg);overflow-wrap:anywhere;margin:8px 0}.work-storage button{margin-bottom:12px;min-height:44px}
+
+.work-rate-history{margin-bottom:20px;min-width:0}.work-rate-history summary{cursor:pointer;font-weight:600}.work-rate-history form{display:grid;max-width:680px;gap:12px}.rate-history-row{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:10px 0;overflow-wrap:anywhere}.rate-history-row span{min-width:0}.rate-history-row button{min-height:44px}#rate-history-status:empty{display:none}
