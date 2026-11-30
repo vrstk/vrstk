@@ -1,5 +1,8 @@
 # VRSTK Website — changelog
 
+## Proposed RC 1.0.0-rc.18 / WORK Calendar 0.6.4 navigation
+- Fixed mobile four-item section navigation (anchor links, not separate screens), desktop inline navigation, calendar action disclosure and tap-accessible hints. No calculation or storage changes.
+
 ## Proposed RC 1.0.0-rc.17 / WORK Calendar 0.6.4 UI/UX
 - Native modal day editor: bottom sheet on narrow screens, centered dialog on desktop, scrollable content with persistent action footer, Escape/close/cancel, focus restoration, no accidental backdrop dismissal. Live shift estimate follows rate history and individual tariffs; piecework remains unavailable by day. Success snackbar after durable save/restore. No storage schema changes.
 - Wait for actual modal geometry after entrance animation in browser tests. Warn before discarding modified day drafts; Escape, close and cancel respect the confirmation. Shared branded confirmation dialog now handles unsaved day drafts and template deletion; other native confirmation flows are unchanged.
