@@ -1,5 +1,9 @@
 # VRSTK Website — changelog
 
+## Proposed RC 1.0.0-rc.10 / WORK Calendar 0.4.4
+- Day, Monday-first week, half-months, month, quarter, year, configurable cycle starting on days 1–28, custom ranges/rotations up to 3660 days. UTC date arithmetic, month-wise forecasts with overrides and tariff segments.
+- Full months include monthly bonuses/output once; partial months exclude bonus, and partial piecework totals are unavailable. Monthly salary norms use stored values/defaults. Current global settings and selected currency are used, not historical rates or FX conversions. Financial journal untouched.
+
 ## Proposed RC 1.0.0-rc.9 / WORK Calendar 0.4.3
 - Bulk operations across up to 366 dates: template, hourly/shift rate, hours and breaks, schedule copy, event copy/assignment, separate restore schedule and clear events. Preview before applying, validated single-map local storage write and conflict-aware undo of last bulk operation until reload.
 - Rates/hours affect working days only; copying schedule materializes the effective source shifts, including rest days. Events copied separately. Existing finance records untouched. No cloud synchronization.

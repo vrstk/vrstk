@@ -70,7 +70,38 @@ function bulkPlan({start,end,action,settings,overrides,events,template,rate,hour
  return {kind,changes};
 }
 function bulkPatch(original,plan,undo=false){const next=Object.assign(Object.create(null),original),from=undo?"after":"before",to=undo?"before":"after";for(const c of plan.changes){if(JSON.stringify(next[c.date]??null)!==JSON.stringify(c[from]??null))throw Error("conflict");if(c[to]===null)delete next[c.date];else next[c.date]=c[to]}return next}
-if(typeof module!=="undefined"&&module.exports)module.exports={calculateCalendar,dayNumber,sanitizeOverrides,calculatePay,tariffBreakdown,validTariffs,dailyPay,cleanEvent,sanitizeEvents,cleanTemplates,shouldSaveShift,bulkDates,bulkPlan,bulkPatch};
+function periodBounds(mode,reference,start,end,cycleDay=20){
+ const d=dayNumber(reference),[y,m,day]=reference.split("-").map(Number),iso=n=>new Date(n*DAY).toISOString().slice(0,10),at=(month,date)=>new Date(Date.UTC(y,month-1,date)).toISOString().slice(0,10);
+ let a,b;
+ if(mode==="custom"){a=start;b=end}
+ else if(mode==="day"){a=b=reference}
+ else if(mode==="week"){const monday=d-(new Date(d*DAY).getUTCDay()+6)%7;a=iso(monday);b=iso(monday+6)}
+ else if(mode==="half1"){a=at(m,1);b=at(m,15)}
+ else if(mode==="half2"){a=at(m,16);b=at(m+1,0)}
+ else if(mode==="month"){a=at(m,1);b=at(m+1,0)}
+ else if(mode==="quarter"){const q=Math.floor((m-1)/3)*3+1;a=at(q,1);b=at(q+3,0)}
+ else if(mode==="year"){a=at(1,1);b=at(12,31)}
+ else if(mode==="cycle"){if(!Number.isInteger(cycleDay)||cycleDay<1||cycleDay>28)throw Error("cycle");const cm=day>=cycleDay?m:m-1;a=at(cm,cycleDay);b=at(cm+1,cycleDay-1)}
+ else throw Error("period");
+ const days=dayNumber(b)-dayNumber(a)+1;if(days<1||days>3660)throw Error("range");return {start:a,end:b,days};
+}
+function calculatePeriod({range,settings,payOptions,monthly={}}){
+ const bounds=periodBounds("custom",range.start,range.start,range.end),rows=[];
+ let shifts=0,paidMinutes=0,nightShifts=0,extraShifts=0,total=0,complete=true,partialMonths=0;
+ let month=bounds.start.slice(0,7);
+ while(month<=bounds.end.slice(0,7)){
+  const c=calculateCalendar({...settings,month}),entries=c.entries.filter(d=>d.date>=bounds.start&&d.date<=bounds.end),full=entries.length===c.entries.length,meta=monthly[month]||{};
+  const part={entries,shifts:entries.filter(d=>d.shift).length,paidMinutes:entries.reduce((s,d)=>s+d.paidMinutes,0),nightShifts:entries.filter(d=>d.type==="night").length,extraShifts:entries.filter(d=>d.shift&&!d.planned).length};
+  const options={...payOptions,norm:payOptions.mode==="salary"?Number(meta.norm??160):160,quantity:payOptions.mode==="piece"&&full?Number(meta.quantity??0):0,bonus:full?Number(meta.bonus??0):0};
+  const pay=payOptions.mode==="piece"&&!full?null:calculatePay(part,options);
+  if(!full)partialMonths++;if(pay===null)complete=false;else total+=pay.total;
+  shifts+=part.shifts;paidMinutes+=part.paidMinutes;nightShifts+=part.nightShifts;extraShifts+=part.extraShifts;
+  rows.push({month,full,days:entries.length,shifts:part.shifts,paidMinutes:part.paidMinutes,pay});
+  const [y,m]=month.split("-").map(Number);month=new Date(Date.UTC(y,m,1)).toISOString().slice(0,7);
+ }
+ return {...bounds,shifts,paidMinutes,nightShifts,extraShifts,total:complete?total:null,partialMonths,rows};
+}
+if(typeof module!=="undefined"&&module.exports)module.exports={calculateCalendar,dayNumber,sanitizeOverrides,calculatePay,tariffBreakdown,validTariffs,dailyPay,cleanEvent,sanitizeEvents,cleanTemplates,shouldSaveShift,bulkDates,bulkPlan,bulkPatch,periodBounds,calculatePeriod};
 if(typeof document!=="undefined"){
  const $=id=>document.getElementById(id);
  const copy={
@@ -87,6 +118,8 @@ if(typeof document!=="undefined"){
  Object.assign(copy.en,{eventTitle:"Event",eventComment:"Comment",eventColor:"Marker color",eventNone:"No color",eventViolet:"Violet",eventBlue:"Blue",eventGreen:"Green",eventOrange:"Orange",eventPink:"Pink",template:"Shift template",templateName:"Template name",templateChoose:"Choose a template",templateApply:"Apply to editor",templateSave:"Save template",templateDelete:"Delete template",templateConfirm:"Delete selected template?",templateError:"Enter a unique template name (up to 30 templates).",dayPayHint:"Cells show paid time and estimated daily earnings, excluding monthly bonuses. Rounding may differ from monthly totals. Piecework is shown only for the month. Events do not change earnings.",prevMonth:"Previous month",nextMonth:"Next month",todayMonth:"Current month",eventKeep:"Events are stored separately from schedules."});
  Object.assign(copy.ru,{bulkTitle:"Управление периодом",bulkStart:"С даты",bulkEnd:"По дату",bulkAction:"Операция",bulkTemplate:"Заполнить шаблоном",bulkHourly:"Изменить ставку за час",bulkShiftRate:"Изменить ставку за смену",bulkHours:"Изменить длительность и перерыв",bulkCopy:"Копировать график",bulkCopyEvents:"Копировать события",bulkEvent:"Назначить событие",bulkClear:"Восстановить график",bulkClearEvents:"Очистить события",bulkDestination:"Начало периода назначения",bulkPreview:"Предпросмотр",bulkApply:"Применить изменения",bulkUndo:"Отменить последнюю массовую операцию",bulkHint:"До 366 дней. Шаблон заменяет все смены диапазона; ставки и часы меняют только рабочие дни. Копирование заменяет записи назначения. Восстановление возвращает базовый график. Финансовый журнал не меняется.",bulkChanged:"Изменённых дат",bulkNoChanges:"Нет изменений",bulkError:"Проверьте диапазон, параметры и тарифы. Операция не сохранена.",bulkStale:"Данные изменились. Повторите предпросмотр.",bulkDone:"Изменения сохранены.",bulkUndone:"Последняя операция отменена.",bulkUndoHint:"Отмена доступна до перезагрузки страницы, если затронутые записи не изменялись.",bulkAbsent:"Нет отдельной записи"});
  Object.assign(copy.en,{bulkTitle:"Manage period",bulkStart:"From",bulkEnd:"To",bulkAction:"Operation",bulkTemplate:"Fill with template",bulkHourly:"Change hourly rate",bulkShiftRate:"Change shift rate",bulkHours:"Change shift length and break",bulkCopy:"Copy schedule",bulkCopyEvents:"Copy events",bulkEvent:"Assign event",bulkClear:"Restore schedule",bulkClearEvents:"Clear events",bulkDestination:"Destination start",bulkPreview:"Preview",bulkApply:"Apply changes",bulkUndo:"Undo last bulk operation",bulkHint:"Up to 366 days. Templates replace all shifts in the range; rates and hours affect working days only. Copy replaces destination records. Restore returns to the base schedule. Financial journal stays unchanged.",bulkChanged:"Changed dates",bulkNoChanges:"No changes",bulkError:"Check dates, parameters and tariffs. Operation was not saved.",bulkStale:"Data changed. Preview again.",bulkDone:"Changes saved.",bulkUndone:"Last operation undone.",bulkUndoHint:"Undo is available until reload if affected records have not changed.",bulkAbsent:"No separate record"});
+ Object.assign(copy.ru,{periodTitle:"Расчёт за период",periodMode:"Период",periodReference:"Опорная дата",periodDay:"День",periodWeek:"Неделя (пн–вс)",periodHalf1:"1–15 число",periodHalf2:"16–конец месяца",periodMonth:"Месяц",periodQuarter:"Квартал",periodYear:"Год",periodCycle:"Расчётный цикл",periodCustom:"Произвольный период / вахта",periodCycleDay:"Первый день цикла (1–28)",periodDays:"Календарные дни",periodRest:"Выходные",periodForecast:"Прогноз до удержаний",periodBreakdown:"По месяцам",periodPartial:"Неполный месяц",periodFull:"Полный месяц",periodNA:"Нет распределения",periodHint:"Прогноз в выбранной валюте по текущим общим настройкам и индивидуальным сменам. Премии и сдельный объём включаются только за полные месяцы. Нормы, объём и премии берутся из настроек месяца (по умолчанию 160 ч, 0, 0). Финансовый журнал и подтверждённые начисления не включены. Конвертации валют нет.",periodPieceHint:"Сдельный объём задан за месяц: за неполный месяц сумма неизвестна, поэтому общий итог не выводится.",periodError:"Проверьте даты и параметры расчёта (до 3660 дней).",periodPartialHint:"Премии неполных месяцев не включены."});
+ Object.assign(copy.en,{periodTitle:"Period calculation",periodMode:"Period",periodReference:"Reference date",periodDay:"Day",periodWeek:"Week (Mon–Sun)",periodHalf1:"1–15",periodHalf2:"16–end of month",periodMonth:"Month",periodQuarter:"Quarter",periodYear:"Year",periodCycle:"Pay cycle",periodCustom:"Custom period / rotation",periodCycleDay:"First day of cycle (1–28)",periodDays:"Calendar days",periodRest:"Days off",periodForecast:"Gross forecast",periodBreakdown:"By month",periodPartial:"Partial month",periodFull:"Full month",periodNA:"Not allocated",periodHint:"Forecast in selected currency using current general settings and individual shifts. Bonuses and piecework output are included only for full months. Monthly target, output and bonus use stored month settings (defaults: 160 h, 0, 0). Financial journal and confirmed accruals are excluded. No currency conversion.",periodPieceHint:"Piecework output is monthly: partial-month amounts are unknown, so the overall total is not shown.",periodError:"Check dates and calculation settings (up to 3660 days).",periodPartialHint:"Partial-month bonuses excluded."});
  function get(k){try{return localStorage.getItem(k)}catch{return null}}
  function put(k,v){try{localStorage.setItem(k,v)}catch{}}
  let lang=get("vrstk-lang")==="en"?"en":"ru",theme=get("vrstk-theme")==="light"?"light":"dark";
@@ -126,6 +159,20 @@ if(typeof document!=="undefined"){
  $("bulk-form").addEventListener("submit",e=>{e.preventDefault();bulkInvalidate();try{const plan=getBulkPlan();bulkPreview=plan;$("bulk-count").textContent=copy[lang].bulkChanged+": "+plan.changes.length;for(const c of plan.changes){const row=make("li",c.date+" · "+describeBulk(c.before)+" → "+describeBulk(c.after));$("bulk-list").append(row)}$("bulk-apply").disabled=!plan.changes.length;bulkStatus(plan.changes.length?"":"bulkNoChanges")}catch{bulkStatus("bulkError")}});
  $("bulk-apply").addEventListener("click",()=>{try{if(!bulkPreview||JSON.stringify(getBulkPlan())!==JSON.stringify(bulkPreview)){bulkInvalidate();bulkStatus("bulkStale");return}const plan=bulkPreview;storeBulk(plan);bulkUndo=plan;closeEditor();render();bulkStatus("bulkDone")}catch{bulkStatus("bulkError")}});
  $("bulk-undo").addEventListener("click",()=>{if(!bulkUndo)return;try{storeBulk(bulkUndo,true);bulkUndo=null;closeEditor();render();bulkStatus("bulkUndone")}catch{bulkStatus("bulkStale")}});
+ let periodContext=null;
+ function renderPeriod(){
+ const t=copy[lang],mode=value("period-mode"),custom=mode==="custom",cycle=mode==="cycle";
+ $("period-custom-fields").hidden=!custom;$("period-cycle-field").hidden=!cycle;
+ $("period-output").hidden=true;$("period-error").hidden=true;
+ if(!$("period-panel").open)return;
+ try{if(!periodContext)throw Error("settings");const range=periodBounds(mode,value("period-reference"),value("period-start"),value("period-end"),number("period-cycle-day"));const result=calculatePeriod({range,...periodContext,monthly});const fmt=new Intl.NumberFormat(lang==="ru"?"ru-RU":"en-GB",{style:"currency",currency:value("currency")});
+ const time=n=>Math.floor(n/60)+":"+String(n%60).padStart(2,"0");
+ $("period-range").textContent=result.start+" — "+result.end;for(const [id,v] of [["period-days",result.days],["period-shifts",result.shifts],["period-rest",result.days-result.shifts],["period-hours",time(result.paidMinutes)],["period-night",result.nightShifts],["period-total",result.total===null?t.periodNA:fmt.format(result.total/100)]])$(id).textContent=v;
+ const list=$("period-months");list.replaceChildren();for(const r of result.rows){const row=make("div",""),label=make("dt",r.month+" · "+(r.full?t.periodFull:t.periodPartial)+" · "+time(r.paidMinutes)),amount=make("dd",r.pay===null?t.periodNA:fmt.format(r.pay.total/100));row.append(label,amount);list.append(row)}
+ $("period-warning").textContent=result.total===null?t.periodPieceHint:result.partialMonths?t.periodPartialHint:"";$("period-output").hidden=false;
+ }catch{$("period-error").textContent=t.periodError;$("period-error").hidden=false}
+ }
+ $("period-panel").addEventListener("toggle",renderPeriod);$("period-controls").addEventListener("input",renderPeriod);$("period-controls").addEventListener("change",renderPeriod);
  function closeEditor(){const previous=selected;selected=null;$("editor").hidden=true;$("edit-error").hidden=true;return previous}
  function focusDate(date){if(date)document.querySelector('[data-date="'+date+'"]')?.focus()}
  function saveOverrides(){put(overrideKey,JSON.stringify(overrides))}
@@ -141,7 +188,7 @@ if(typeof document!=="undefined"){
   try{
    if(!$("settings").checkValidity()||!["RUB","EUR","USD"].includes(value("currency"))||!["2/2","3/3","5/2","1/3","custom"].includes(value("pattern")))throw Error("form");
    const [on,off]=custom?[number("on"),number("off")]:value("pattern").split("/").map(Number);
-   const r=calculateCalendar({month:value("month"),anchor:value("anchor"),on,off,hours:number("hours"),breakMinutes:number("break"),rate:mode==="hourly"?number("rate"):0,overrides});
+   const scheduleSettings={anchor:value("anchor"),on,off,hours:number("hours"),breakMinutes:number("break"),rate:mode==="hourly"?number("rate"):0,overrides};const r=calculateCalendar({month:value("month"),...scheduleSettings});
    const rateId={hourly:"rate",shift:"shiftRate",salary:"salary",piece:"pieceRate"}[mode];if(!rateId)throw Error("mode");
    const payOptions={mode,rate:number(rateId),norm:mode==="salary"?number("norm"):160,quantity:mode==="piece"?number("quantity"):0,nightBonus:number("nightBonus"),bonus:number("bonus"),coefficient:number("coefficient")};const pay=calculatePay(r,payOptions);
    const breakdown=mode==="hourly"?tariffBreakdown(r,number("rate")):null;$("tariff-summary").hidden=!breakdown;const tariffList=$("tariff-summary-rows");tariffList.replaceChildren();if(breakdown){const fmt=new Intl.NumberFormat(locale,{style:"currency",currency:value("currency")});for(const g of breakdown.rows){const row=make("div",""),name=make("dt",(g.name||t.tariffMain)+" ×"+(g.factor100/100)+" · "+Math.floor(g.minutes/60)+":"+String(g.minutes%60).padStart(2,"0")),amount=make("dd",fmt.format(g.amount/100));row.append(name,amount);tariffList.append(row)}}
@@ -157,8 +204,8 @@ if(typeof document!=="undefined"){
    const grid=$("calendar");grid.replaceChildren();
    for(let i=0;i<r.offset;i++){const blank=make("div","");blank.setAttribute("aria-hidden","true");grid.append(blank)}
    for(const e of r.entries){const cell=make("button","");cell.type="button";cell.dataset.date=e.date;cell.className="work-day"+(e.shift?" is-shift":"")+(e.type==="night"?" is-night":"")+(e.edited?" is-edited":"");const name=e.type==="night"?t.nightShift:e.shift?t.dayShift:t.rest;cell.setAttribute("aria-label",e.date+": "+name+(e.edited?", "+t.edited:""));const event=events[e.date];const dayLabel=make("strong",e.day);dayLabel.className="day-number";cell.append(dayLabel);if(e.shift){const time=make("span",Math.floor(e.paidMinutes/60)+":"+String(e.paidMinutes%60).padStart(2,"0"));time.className="day-hours";cell.append(time);const daily=dailyPay(e,payOptions);if(daily!==null){const amount=make("small",new Intl.NumberFormat(locale,{maximumFractionDigits:2}).format(daily/100));amount.className="day-pay";cell.append(amount);cell.setAttribute("aria-label",cell.getAttribute("aria-label")+", "+time.textContent+", "+money.format(daily/100))}}if(event){const mark=make("span",event.title?"•":"·");mark.className="event-mark";mark.dataset.color=event.color;cell.append(mark);cell.title=[event.title,event.comment].filter(Boolean).join(" · ");cell.setAttribute("aria-label",cell.getAttribute("aria-label")+", "+[event.title,event.comment].filter(Boolean).join(" · "))}cell.addEventListener("click",()=>openEditor(e));grid.append(cell)}
-   put(key,JSON.stringify(Object.fromEntries(ids.map(id=>[id,value(id)]))));monthly[loadedMonth]=Object.fromEntries(monthlyIds.map(id=>[id,value(id)]));put(monthlyKey,JSON.stringify(monthly));
-  }catch{ lastResult=null;WorkFinance.render({month:value("month"),currency:value("currency"),grossMinor:null,lang});closeEditor();$("error").textContent=t.error;$("error").hidden=false;$("result-content").hidden=true }
+   put(key,JSON.stringify(Object.fromEntries(ids.map(id=>[id,value(id)]))));monthly[loadedMonth]=Object.fromEntries(monthlyIds.map(id=>[id,value(id)]));put(monthlyKey,JSON.stringify(monthly));periodContext={settings:scheduleSettings,payOptions};renderPeriod();
+  }catch{ periodContext=null;renderPeriod();lastResult=null;WorkFinance.render({month:value("month"),currency:value("currency"),grossMinor:null,lang});closeEditor();$("error").textContent=t.error;$("error").hidden=false;$("result-content").hidden=true }
  }
  $("settings").addEventListener("submit",e=>e.preventDefault());const settingsChanged=()=>{const signature=JSON.stringify([...ids,...monthlyIds].map(id=>value(id)));if(signature===settingsSignature)return;closeEditor();render()};$("settings").addEventListener("input",settingsChanged);$("settings").addEventListener("change",settingsChanged);
  $("edit-kind").addEventListener("change",editorFields);$("tariff-add").addEventListener("click",()=>{if($("tariff-rows").children.length<20)addTariffRow()});
@@ -174,6 +221,6 @@ if(typeof document!=="undefined"){
  $("lang").addEventListener("click",()=>{lang=lang==="ru"?"en":"ru";put("vrstk-lang",lang);render()});
  $("theme").addEventListener("click",()=>{theme=theme==="dark"?"light":"dark";put("vrstk-theme",theme);render()});
  $("reset").addEventListener("click",()=>{closeEditor();restore(defaults);render()});
- $("bulk-start").value=value("month")+"-01";$("bulk-end").value=value("month")+"-01";$("bulk-destination").value=value("month")+"-01";bulkFields();
+ $("bulk-start").value=value("month")+"-01";$("bulk-end").value=value("month")+"-01";$("bulk-destination").value=value("month")+"-01";bulkFields();$("period-reference").value=value("month")+"-01";$("period-start").value=value("month")+"-01";$("period-end").value=value("month")+"-01";
  render();
 }
