@@ -1,5 +1,9 @@
 # VRSTK Website — changelog
 
+## Proposed RC 1.0.0-rc.21 / WORK app shell redesign
+- Mutually exclusive Calendar, Finance, Reports and Settings screens on all viewports; hash navigation and back/forward. Compact app header, smaller calendar, optional explanations, finance actions in collapsible groups and finance month picker. Existing calculation, finance and profile models unchanged.
+- Browser tests navigate through actual screen controls; screen isolation and history checks.
+
 ## Proposed RC 1.0.0-rc.20 / WORK Calendar 0.6.4 undo
 - Single-day save/restore undo for 12 seconds, in memory only, with event and shift snapshots, conflict checks against local storage, and invalidation on bulk operations or external storage changes. No change to persistent schema; no general cross-tab transaction guarantee. Financial journal empty state. Responsive audit checks 28 combinations of seven viewport widths, both languages and themes; verifies page and modal geometry. Narrow form sizing adjustments.
 
