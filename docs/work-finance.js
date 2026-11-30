@@ -34,7 +34,7 @@
   $("finance-close-form").hidden=s.confirmed;$("finance-closed").hidden=!s.confirmed;
   if(!s.confirmed&&document.activeElement!==$("finance-confirmed"))$("finance-confirmed").value=(s.gross/100).toFixed(2);
   const list=$("finance-history");list.replaceChildren();
-  if(!r.rows.length){const p=document.createElement("p");p.textContent=t.empty;list.append(p)}
+  if(!r.rows.length){const box=document.createElement("div"),title=document.createElement("strong"),hint=document.createElement("p");box.className="work-empty";title.textContent=t.empty;hint.textContent=ctx.lang==="en"?"Add an advance, payment or deduction using the form above.":"Добавьте аванс, выплату или удержание через форму выше.";box.append(title,hint);list.append(box)}
   for(const x of [...r.rows].sort((a,b)=>b.date.localeCompare(a.date))){const row=document.createElement("div");row.className="finance-row";const body=document.createElement("div"),name=document.createElement("strong"),detail=document.createElement("p"),sum=document.createElement("span"),button=document.createElement("button");name.textContent=t[x.type];detail.textContent=x.date+(x.comment?" · "+x.comment:"");detail.className="small muted";body.append(name,detail);sum.textContent=money(x.amount);button.type="button";button.textContent=t.remove;button.dataset.remove=x.id;button.addEventListener("click",()=>{if(confirm(t.deleteConfirm)&&store({...record(),rows:record().rows.filter(y=>y.id!==x.id)}))render(ctx)});row.append(body,sum,button);list.append(row)}
  }
  $("finance-close-form").addEventListener("submit",e=>{e.preventDefault();const n=amount("finance-confirmed");if(!active||n===null||record().confirmed!==null){fail();return}if(store({...record(),confirmed:n}))render(ctx)});
