@@ -35,7 +35,7 @@ block.append(node("span","small muted",t(kind+"Channel")),node("p","version",ite
 if(item?.state==="ok"&&item.assets.length){const downloads=node("div","downloads"+(kind==="preview"?" preview-downloads":""));for(const a of item.assets)downloads.append(link(a.name,a.url));block.append(downloads)}
 section.append(block)}
 const links=node("div","product-links");links.append(link(t("details"),"product.html?id="+encodeURIComponent(repo)),link(t("source"),base),link(t("release"),base+"/releases"));section.append(links);card.append(section);grid.append(card)}
-renderDownloads();
+renderDownloads();showChecked();
 }
 function renderDownloads(){
 const grid=$("#download-grid");grid.replaceChildren();let count=0;
@@ -52,14 +52,22 @@ const assets=(Array.isArray(data.assets)?data.assets:[]).filter(a=>typeof a.name
 return {state:"ok",tag:data.tag_name,date:data.published_at,assets};
 }
 async function request(repo,suffix){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);try{const response=await fetch("https://api.github.com/repos/vrstk/"+repo+"/releases"+suffix,{headers:{Accept:"application/vnd.github+json"},signal:controller.signal});if(response.status===404&&suffix==="/latest")return null;if(!response.ok)throw Error("HTTP "+response.status);return await response.json()}finally{clearTimeout(timer)}}
-async function check(){if(busy)return;busy=true;status="loading";render();let failed=false;
-await Promise.all(products.map(async([,repo])=>{const output={};await Promise.all([
-(async()=>{try{const data=await request(repo,"/latest");if(data?.prerelease)throw Error("Unexpected prerelease");output.stable=data?normalizeRelease(data,repo):{state:"none"}}catch{failed=true;output.stable={state:"error"}}})(),
-(async()=>{try{const data=await request(repo,"?per_page=30");if(!Array.isArray(data))throw Error("Invalid response");const previews=data.filter(r=>r.prerelease&&!r.draft&&typeof r.tag_name==="string").sort((a,b)=>Date.parse(b.published_at||b.created_at||0)-Date.parse(a.published_at||a.created_at||0));output.preview=previews.length?normalizeRelease(previews[0],repo):{state:"none"}}catch{failed=true;output.preview={state:"error"}}})()
-]);results.set(repo,output)}));busy=false;status=failed?"partial":"checked";render();
+const CACHE_KEY="vrstk-release-summary-v1",TTL=300000;
+let checkedAt=0,fromCache=false;
+function readSummary(){try{const x=JSON.parse(sessionStorage.getItem(CACHE_KEY));if(!x||!Number.isFinite(x.at)||Date.now()-x.at<0||Date.now()-x.at>TTL||!Array.isArray(x.rows))return false;
+for(const [,repo] of products){const row=x.rows.find(r=>r[0]===repo)?.[1];if(!row||!["stable","preview"].every(k=>["ok","none"].includes(row[k]?.state)))return false;
+for(const k of ["stable","preview"]){const item=row[k];if(item.state==="ok"&&(typeof item.tag!=="string"||!Array.isArray(item.assets)||item.assets.some(a=>typeof a.name!=="string"||typeof a.url!=="string"||!a.url.startsWith("https://github.com/vrstk/"+repo+"/releases/download/")||!/\.apk$/i.test(a.name))))return false;}}
+results=new Map(x.rows);checkedAt=x.at;fromCache=true;status="checked";return true}catch{return false}}
+function saveSummary(){try{sessionStorage.setItem(CACHE_KEY,JSON.stringify({at:checkedAt,rows:[...results]}))}catch{}}
+function showChecked(){const el=$("#checked-time");if(!el)return;el.textContent=checkedAt?(lang==="ru"?(fromCache?"Кеш · проверено: ":"Проверено: "):(fromCache?"Cached · checked: ":"Checked: "))+new Date(checkedAt).toLocaleString(lang==="ru"?"ru-RU":"en-GB"):""}
+async function check(force=false){if(busy)return;if(!force&&navigator.onLine&&readSummary()){render();return}if(!navigator.onLine){results.clear();checkedAt=0;status="partial";render();return}busy=true;status="loading";results.clear();checkedAt=0;fromCache=false;render();let failed=false;
+await Promise.all(products.map(async([,repo])=>{const output={};let listed=null;try{listed=await request(repo,"?per_page=30");if(!Array.isArray(listed))throw Error("Invalid response");const previews=listed.filter(r=>r.prerelease&&!r.draft&&typeof r.tag_name==="string").sort((a,b)=>Date.parse(b.published_at||b.created_at||0)-Date.parse(a.published_at||a.created_at||0));output.preview=previews.length?normalizeRelease(previews[0],repo):{state:"none"}}catch{failed=true;output.preview={state:"error"}}
+try{const data=await request(repo,"/latest");if(data?.prerelease)throw Error("Unexpected prerelease");output.stable=data?normalizeRelease(data,repo):{state:"none"}}catch{failed=true;output.stable={state:"error"}}results.set(repo,output)}));busy=false;status=failed?"partial":"checked";checkedAt=Date.now();if(!failed)saveSummary();render();
 }
+window.addEventListener("offline",()=>{results.clear();checkedAt=0;status="partial";render()});
+window.addEventListener("online",()=>check(true));
 document.querySelectorAll("[data-channel]").forEach(b=>b.addEventListener("click",()=>{channel=b.dataset.channel;document.querySelectorAll("[data-channel]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));renderDownloads()}));
 $("#lang").addEventListener("click",()=>{lang=lang==="ru"?"en":"ru";store("vrstk-lang",lang);render()});
 $("#theme").addEventListener("click",()=>{theme=theme==="dark"?"light":"dark";store("vrstk-theme",theme);render()});
 document.querySelectorAll("[data-filter]").forEach(b=>b.addEventListener("click",()=>{filter=b.dataset.filter;document.querySelectorAll("[data-filter]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));render()}));
-$("#refresh").addEventListener("click",check);$("#year").textContent=new Date().getFullYear();render();check();
+$("#refresh").addEventListener("click",()=>check(true));$("#year").textContent=new Date().getFullYear();render();check();

@@ -1,0 +1,3 @@
+# VRSTK v0.6.0
+Local Fira Sans WOFF2 (400–800) and Fira Code variable TTF, unmodified upstream files; OFL licenses in assets/fonts. Sources: https://github.com/mozilla/Fira and https://github.com/google/fonts/tree/main/ofl/firacode.
+Five-minute session cache for successful catalog release summaries, with visible check time. Manual refresh bypasses cache; no persistent APK cache. Initial full check still uses ten API requests to preserve both GitHub latest regular release and preview selection. Offline shell uses a versioned coherent cache, including local fonts. Update prompt activates a waiting worker and reloads. No DNS changes.
