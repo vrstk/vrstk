@@ -1,5 +1,10 @@
 # VRSTK Website — changelog
 
+## Proposed RC 1.0.0-rc.8 / WORK Calendar 0.4.2
+- Calendar cells show paid time and daily gross estimates excluding monthly bonuses; daily rounding may differ from monthly totals. Piecework has no daily allocation.
+- Month navigation, calendar first on mobile, independent date events/comments/color markers and up to 30 currency-specific reusable shift templates. Applying a template edits the draft only until saved. Events do not affect pay or disappear when restoring the schedule.
+- Added regression tests; merge after CI. No public personal data.
+
 ## Proposed RC 1.0.0-rc.7 / WORK Calendar 0.4.1
 - Hourly shifts support up to 20 named tariff segments with integer minutes and configurable multipliers; remaining paid minutes use the base rate. Monthly tariff breakdown reconciles to rounded base pay. Existing records preserved. Global multiplier applies additionally; non-hourly modes ignore tariff segments.
 - Roadmap updated: 0.4.2 informative calendar, events and templates; 0.4.3 bulk editing; 0.4.4 flexible pay periods; 0.5.0 reports; 0.6.x profiles and backup; 0.7.0 Android; 0.8.0 PRO; 0.9.0 QA; 1.0.0 commercial release.
