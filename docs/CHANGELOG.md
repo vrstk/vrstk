@@ -1,6 +1,7 @@
 # VRSTK Website — changelog
 
 ## Proposed RC 1.0.0-rc.5 / WORK Calendar 0.3.0
+- Independently stored per-date hourly and per-shift rate overrides; no accidental conversion between units.
 - Hourly, per-shift, prorated salary and piecework estimates, with optional individual shift rate, base multiplier, flat night shift bonus and monthly bonus.
 - Month-specific target hours, output and bonuses; existing schedule and override keys retained. General pay settings apply to viewed months; not a historical payroll ledger.
 - No statutory night hours, tax, overtime or holiday rules. Salary is uncapped proportional to entered target hours. New regression tests; merge after CI.
