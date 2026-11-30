@@ -1,5 +1,9 @@
 # VRSTK Website — changelog
 
+## Proposed RC 1.0.0-rc.12 / WORK Calendar 0.6.0
+- Up to 20 local work profiles with name, color, optional personal/employer/job/site details. Existing main-profile keys remain unchanged. Other profiles have isolated settings, overrides, events, templates, monthly values and financial journal; switching reloads the document. Language/theme remain shared. No profile deletion before backup support.
+- Optional profile metadata in CSV/HTML/print reports, off by default. ICS identifiers separated by profile, preserving main profile IDs. No personal data in ICS. Tests for isolation and compatibility.
+
 ## Proposed RC 1.0.0-rc.11 / WORK Calendar 0.5.0
 - Period statistics: monthly forecast bars, average per full month, gross per paid hour. Export selectable monthly/day/tariff records, optional financial records for full accrual months and optional day events/comments. Finance/comments excluded by default.
 - Local CSV (UTF-8 BOM, semicolon, formula protection), standalone escaped HTML, browser print/save-as-PDF, and all-day shift ICS without money or comments. No native PDF generator or XLSX in this release. Financial journal values are separate from forecasts; no currency conversion. Daily rounding may differ from monthly totals.

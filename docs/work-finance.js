@@ -9,7 +9,7 @@
  const api={validDate,validPeriod,sanitize,summarize,isMinor};
  if(typeof module!=="undefined"&&module.exports)module.exports=api;
  if(typeof document==="undefined")return;
- const $=id=>document.getElementById(id),key="vrstk-work-finance-v1";
+ const $=id=>document.getElementById(id),key=WorkProfiles.key("vrstk-work-finance-v1");
  let db=Object.create(null),ctx=null,active=null;
  try{db=sanitize(JSON.parse(localStorage.getItem(key)||"{}"))}catch{}
  const copy={
