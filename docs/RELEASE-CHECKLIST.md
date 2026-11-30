@@ -5,9 +5,10 @@ Candidate: 1.0.0-rc.1
 - [x] v0.9.2 Website QA passed: https://github.com/vrstk/vrstk/actions/runs/46370317262
 - [x] v0.9.2 Pages deployment passed: https://github.com/vrstk/vrstk/actions/runs/46370316532
 - [x] RC source includes sync unit tests and first-run push trigger.
-- [ ] RC Website QA passes.
-- [ ] Release Sync completes and publishes valid timestamped data.
-- [ ] RC Pages deployment succeeds.
+- [x] RC.1 Website QA passed: https://github.com/vrstk/vrstk/actions/runs/46370782595
+- [x] RC.1 Release Sync passed: https://github.com/vrstk/vrstk/actions/runs/46370782596 (output commit needs independent data review).
+- [x] RC.1 post-sync Pages deployment passed: https://github.com/vrstk/vrstk/actions/runs/46370818860
+- [ ] Next RC studio changes pass QA and deploy after review.
 - [ ] Verify on Android: PWA update, both themes, both languages, catalog, release history, both channels, APK download, offline/reconnect.
 - [ ] Publish stable version only after verification.
 
