@@ -1,0 +1,18 @@
+"use strict";
+const CACHE="vrstk-shell-v0.5.0";
+const root=self.registration.scope;
+const paths=["./","index.html","product.html","site.css","site.js","product.js","pwa.js","manifest.webmanifest","assets/logo-dark.svg","assets/logo-light.svg","assets/symbol-dark.svg","assets/symbol-light.svg","assets/products/lumeryx.svg","assets/products/gallery-bridge.svg","assets/products/media-hub.svg","assets/products/oddyn.svg","assets/products/colvyra.svg","assets/products/screenshots.json","assets/pwa/icon-192.png","assets/pwa/icon-512.png","assets/pwa/maskable-512.png"];
+const urls=new Set(paths.map(p=>new URL(p,root).href));
+self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll([...urls].map(url=>new Request(url,{cache:"reload"}))))));
+self.addEventListener("activate",event=>event.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith("vrstk-shell-")&&key!==CACHE)await caches.delete(key);await self.clients.claim()})()));
+self.addEventListener("fetch",event=>{
+ const req=event.request,u=new URL(req.url);
+ if(req.method!=="GET"||!u.href.startsWith(root)||u.origin!==self.location.origin)return;
+ const key=new URL(u.pathname,u.origin).href;
+ if(req.mode==="navigate"){
+  if(![new URL("./",root).href,new URL("index.html",root).href,new URL("product.html",root).href].includes(key))return;
+  event.respondWith((async()=>{const cache=await caches.open(CACHE);try{const response=await fetch(req);if(response.status>=500)throw Error("Server unavailable");return response}catch{const stored=await cache.match(key);return stored||new Response("VRSTK: offline",{status:503,headers:{"Content-Type":"text/plain; charset=utf-8"}})}})());return;
+ }
+ if(!urls.has(key))return;
+ event.respondWith((async()=>{const cache=await caches.open(CACHE);return await cache.match(key)||fetch(req)})());
+});
