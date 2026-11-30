@@ -45,7 +45,7 @@ if(typeof document!=="undefined"){
  function restore(data){for(const id of ids)$(id).value=typeof data?.[id]==="string"?data[id]:defaults[id]}
  try{restore({...defaults,...JSON.parse(get(key)||"{}")})}catch{restore(defaults)}
  const overrideKey="vrstk-work-overrides-v1";
- let overrides=Object.create(null),selected=null,lastResult=null;
+ let overrides=Object.create(null),selected=null,lastResult=null,settingsSignature="";
  try{overrides=sanitizeOverrides(JSON.parse(get(overrideKey)||"{}"))}catch{}
  const value=id=>$(id).value;
  const number=id=>$(id).valueAsNumber;
@@ -56,6 +56,7 @@ if(typeof document!=="undefined"){
  function focusDate(date){if(date)document.querySelector('[data-date="'+date+'"]')?.focus()}
  function saveOverrides(){put(overrideKey,JSON.stringify(overrides))}
  function render(){
+  settingsSignature=JSON.stringify(ids.map(id=>value(id)));
   const t=copy[lang],locale=lang==="ru"?"ru-RU":"en-GB";
   document.documentElement.lang=lang;document.documentElement.dataset.theme=theme;
   document.title=lang==="ru"?"Календарь смен и калькулятор заработка — VRSTK WORK":"Shift calendar and earnings calculator — VRSTK WORK";
@@ -80,7 +81,7 @@ if(typeof document!=="undefined"){
    put(key,JSON.stringify(Object.fromEntries(ids.map(id=>[id,value(id)]))));
   }catch{ lastResult=null;closeEditor();$("error").textContent=t.error;$("error").hidden=false;$("result-content").hidden=true }
  }
- $("settings").addEventListener("submit",e=>e.preventDefault());const settingsChanged=()=>{closeEditor();render()};$("settings").addEventListener("input",settingsChanged);$("settings").addEventListener("change",settingsChanged);
+ $("settings").addEventListener("submit",e=>e.preventDefault());const settingsChanged=()=>{const signature=JSON.stringify(ids.map(id=>value(id)));if(signature===settingsSignature)return;closeEditor();render()};$("settings").addEventListener("input",settingsChanged);$("settings").addEventListener("change",settingsChanged);
  $("edit-kind").addEventListener("change",editorFields);
  $("editor").addEventListener("submit",e=>{e.preventDefault();if(!selected||!lastResult)return;const type=value("edit-kind"),v=type==="rest"?{type}:{type,hours:number("edit-hours"),breakMinutes:number("edit-break")};if(!validOverride(v)){$("edit-error").textContent=copy[lang].editError;$("edit-error").hidden=false;return}overrides[selected]=v;saveOverrides();const date=closeEditor();render();focusDate(date)});
  $("edit-cancel").addEventListener("click",()=>focusDate(closeEditor()));
