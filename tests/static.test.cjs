@@ -5,7 +5,7 @@ const path=require("node:path");
 const vm=require("node:vm");
 const root=path.resolve(__dirname,"../docs");
 const read=p=>fs.readFileSync(path.join(root,p),"utf8");
-const pages=["index.html","product.html","lumeryx.html","gallery-bridge.html","media-hub.html","oddyn.html","colvyra.html"];
+const pages=["index.html","work-calendar.html","product.html","lumeryx.html","gallery-bridge.html","media-hub.html","oddyn.html","colvyra.html"];
 test("all scripts parse",()=>{for(const p of fs.readdirSync(root).filter(p=>p.endsWith(".js")))new vm.Script(read(p),{filename:p})});
 test("local HTML links and assets exist",()=>{for(const p of pages){const h=read(p);for(const m of h.matchAll(/\b(?:src|href)="([^"]+)"/g)){const u=m[1];if(/^(?:https?:|#|mailto:)/.test(u))continue;const target=u.split(/[?#]/)[0];if(target)assert.ok(fs.existsSync(path.resolve(root,target)),p+": "+u)}assert.ok(h.includes('name="viewport"'));assert.ok(h.includes('rel="manifest"'))}});
 test("canonical and sitemap agree",()=>{const sitemap=read("sitemap.xml");for(const p of pages.filter(p=>p!=="product.html")){const h=read(p);const url=h.match(/rel="canonical" href="([^"]+)"/)[1];assert.ok(sitemap.includes("<loc>"+url+"</loc>"));assert.ok(h.includes('property="og:image"'));for(const m of h.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g))JSON.parse(m[1])}assert.ok(read("product.html").includes("noindex,follow"))});
