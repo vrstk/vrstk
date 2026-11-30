@@ -27,7 +27,7 @@ $("#lang").textContent=lang==="ru"?"EN":"RU";$("#lang").setAttribute("aria-label
 const grid=$("#products-grid");grid.replaceChildren();
 for(const [name,repo,category,ru,en,path] of products){
 const card=node("article","product");card.hidden=filter!=="all"&&filter!==category;
-const top=node("div","product-top"),symbol=node("div","product-icon");symbol.append(icon(path));
+const top=node("div","product-top"),symbol=node("div","product-icon");const img=node("img");img.src="assets/products/"+repo.toLowerCase()+".svg";img.alt="";img.width=64;img.height=64;img.addEventListener("error",()=>symbol.replaceChildren(icon(path)),{once:true});symbol.append(img);
 const info=node("div");info.append(node("h3","",name),node("p","small muted","by VRSTK"));top.append(symbol,info);card.append(top,node("p","description",lang==="ru"?ru:en));
 const section=node("div","release"),r=results.get(repo),base="https://github.com/vrstk/"+repo;
 for(const kind of ["stable","preview"]){const item=r?.[kind],block=node("div","channel-summary");
@@ -40,7 +40,7 @@ renderDownloads();
 function renderDownloads(){
 const grid=$("#download-grid");grid.replaceChildren();let count=0;
 for(const [name,repo] of products){const r=results.get(repo);for(const kind of ["stable","preview"]){if(channel!=="all"&&channel!==kind)continue;const item=r?.[kind];if(item?.state!=="ok"||!item.assets.length)continue;
-const card=node("article","product download-card");card.append(node("span","small muted",t(kind+"Channel")),node("h3","",name),node("p","version",item.tag));
+const card=node("article","product download-card");const heading=node("div","product-top");const artwork=node("img","download-icon");artwork.src="assets/products/"+repo.toLowerCase()+".svg";artwork.alt="";artwork.width=48;artwork.height=48;artwork.addEventListener("error",()=>artwork.remove(),{once:true});heading.append(artwork,node("h3","",name));card.append(node("span","small muted",t(kind+"Channel")),heading,node("p","version",item.tag));
 if(item.date){const d=new Date(item.date);if(!Number.isNaN(d.getTime()))card.append(node("p","small muted",d.toLocaleDateString(lang==="ru"?"ru-RU":"en-GB")))}
 const downloads=node("div","downloads"+(kind==="preview"?" preview-downloads":""));for(const a of item.assets)downloads.append(link(a.name+(Number.isFinite(a.size)?" · "+(a.size/1048576).toFixed(1)+" MiB":""),a.url));card.append(downloads);const links=node("div","product-links");links.append(link(t("details"),"product.html?id="+encodeURIComponent(repo)));card.append(links);grid.append(card);count+=item.assets.length}}
 $("#download-status").textContent=busy?t("loading"):!count?t("noDownloads")+(status==="partial"?" "+t("partial"):""):t("available")+": "+count+(status==="partial"?" · "+t("partial"):"");
