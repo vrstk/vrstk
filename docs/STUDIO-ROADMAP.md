@@ -1,15 +1,9 @@
-# VRSTK Website — commercial foundation
+# VRSTK — Ecosystem Edition
 
-Aligned with MASTER PLAN v1.0 (2026-11-30). Preserve existing catalog, bilingual theme, PWA and release sync. No additional backend or paid API for the initial site.
+VRSTK is an independent technology studio building practical products for work, business and everyday life. WORK is the first and only public product currently listed. Its existing web app lives at work-calendar.html; no Android APK is confirmed. MASTER, TOOLS, CHECK and CLOUD remain future ideas, not public product listings. Independent earlier projects are not part of this catalog; their repositories and history remain unchanged.
 
-## Next steps
-1. Review WORK concept and validate demand with shift workers. Keep it separate from APK downloads until a verified release exists.
-2. Owner approves public contact channel, service scope, pricing and legal identity; then add inquiry flow, support and privacy notice (no personal data before policy and handling are defined).
-3. Add first WORK-related tools (shift calendar and earnings estimate) after formula and boundary tests. Label estimated earnings and process locally where possible.
-4. Check DNS and existing hosting before custom-domain migration; owner approves DNS changes. Preserve unrelated records and enable HTTPS. Update canonical, sitemap, Open Graph and structured data together.
-5. Confirm RC QA, actual release data, and Android device behavior before stable release. Do not invent app versions, downloads or payment availability.
+Priorities: validate WORK on devices, protect user data, improve its functionality, prepare Android distribution when verified, and introduce future products only when ready. Keep the existing origin and WORK storage keys. Do not change DNS, payment or contact settings without owner approval. The consumer download center is hidden until an approved public APK repository and actual release exist.
 
-## Acceptance
-- Russian/English copy, mobile and desktop, both themes, keyboard navigation; no regressions in current product catalog, APK filtering or PWA.
-- WORK visibly marked not released; no fake downloads, sales claims or contact endpoints.
-- No payment, tracking, personal data collection, DNS changes or production deployment in this branch.
+## Current priority — 2026-12-01
+
+Landing RC2 QA and deployment passed; freeze new landing features and retain physical-device acceptance as an open gate. Focus on WORK 0.6.5 reliability acceptance before 0.7.0 WEB COMPLETE. Follow the dedicated WORK acceptance checklist. No Android implementation before web acceptance. See [WORK roadmap](WORK-NEXT.md).

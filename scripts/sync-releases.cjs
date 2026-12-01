@@ -1,7 +1,7 @@
 "use strict";
 const fs=require("node:fs");
 const path=require("node:path");
-const ids=["LUMERYX","GALLERY-BRIDGE","MEDIA-HUB","ODDYN","COLVYRA"];
+const ids=[]; // Enable only after an approved public Android release repository exists.
 const token=process.env.GH_TOKEN;
 const target=path.resolve(__dirname,"../release-data/releases.json");
 function isApk(a,id){if(!a||typeof a.name!=="string"||!/\.apk$/i.test(a.name)||typeof a.browser_download_url!=="string")return false;try{const u=new URL(a.browser_download_url);return u.protocol==="https:"&&u.hostname==="github.com"&&!u.port&&!u.username&&!u.password&&!u.search&&!u.hash&&u.pathname.startsWith("/vrstk/"+id+"/releases/download/")&&decodeURIComponent(u.pathname.split("/").pop())===a.name}catch{return false}}
@@ -18,6 +18,7 @@ async function buildSnapshot(fetchReleases=request,now=()=>new Date()){
  return {date:now().toISOString(),projects};
 }
 async function sync(){
+ if(!ids.length){console.log("Release synchronization paused: no approved Android repositories");return}
  if(!token)throw Error("GH_TOKEN required");
  const result=await buildSnapshot();
  fs.mkdirSync(path.dirname(target),{recursive:true});fs.writeFileSync(target+".tmp",JSON.stringify(result,null,2)+"\n");fs.renameSync(target+".tmp",target);console.log("Release data synchronized for "+ids.length+" projects");
