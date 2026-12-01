@@ -31,6 +31,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: node tests/browser.cjs
       - name: Capture WORK visual QA
+        if: ${{ !cancelled() }}
         run: node tests/work-visual.cjs
       - name: Upload visual QA screenshots
         if: always()
