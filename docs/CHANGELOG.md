@@ -1,5 +1,8 @@
 # VRSTK Website — changelog
 
+## Proposed RC 1.0.0-rc.36 / WORK 0.7.0 compensation ledger
+- Add manual reimbursable expense and reimbursement received transaction types, distinct signed reimbursement balance, and separate report columns. Existing advance/payment/deduction rows retain meaning; no automatic reclassification. Per diem can be entered manually; no statutory tax or travel calculation. Older versions do not recognize new finance types, so close old tabs before upgrading. Backup schema v1 extended with new row types. Unit and browser tests cover wage isolation and persistence.
+
 ## Proposed RC 1.0.0-rc.35 / WORK reliability audit hardening
 - Normal backup export refuses a pending journal or malformed/noncanonical registry instead of exporting a potentially incomplete normalized snapshot. Recheck all included raw records before export; this is an observed consistency check, not an atomic read. Integrity audit checks each section independently even if another section contains malformed JSON, and detects observed changes between enumeration and validation. Emergency raw export remains the recovery path for blocked or damaged data.
 
