@@ -16,6 +16,20 @@
   if(storage.getItem(journalKey)!==raw||!entries.every(x=>storage.getItem(x.key)===x.after))throw Error("pending journal");
   storage.removeItem(journalKey);
  }
+ // Diagnostics are read-only: a pending journal may belong to another live tab.
+ function inspectJournal(storage){
+  try{
+   const raw=storage.getItem(journalKey);if(raw===null)return {state:"none",count:0};
+   const journal=JSON.parse(raw),allowed=/^vrstk-work-(?:calendar|overrides|events|templates|month-pay|finance)-v1(?:::p-[a-f0-9]{32})?$/,seen=new Set();
+   if(journal?.version!==1||!Array.isArray(journal.entries)||journal.entries.length<2||journal.entries.length>6)return {state:"invalid",count:0};
+   const valid=(key,value)=>{if(value===null)return true;if(typeof value!=="string")return false;try{const v=JSON.parse(value);return key.split("::")[0]==="vrstk-work-templates-v1"?Array.isArray(v):!!v&&typeof v==="object"&&!Array.isArray(v)}catch{return false}};
+   for(const e of journal.entries){if(!e||typeof e.key!=="string"||!allowed.test(e.key)||seen.has(e.key)||!valid(e.key,e.before)||!valid(e.key,e.after)||e.before===e.after)return {state:"invalid",count:0};seen.add(e.key)}
+   const read=()=>journal.entries.map(e=>storage.getItem(e.key)),values=read(),again=read(),count=values.length;
+   if(storage.getItem(journalKey)!==raw||values.some((v,i)=>v!==again[i]))return {state:"unstable",count};
+   let before=0,after=0;for(let i=0;i<count;i++){const e=journal.entries[i];if(values[i]===e.before)before++;else if(values[i]===e.after)after++;else return {state:"diverged",count}}
+   return {state:before===count?"before":after===count?"after":"mixed",count,before,after};
+  }catch{return {state:"invalid",count:0}}
+ }
  function createGuard(storage,keys,onBlocked=()=>{},initial=new Map()){
   const expected=new Map();let reason="";
   function block(code){if(!reason){reason=code;onBlocked(code)}}
@@ -32,5 +46,5 @@
   const entries=collect(),again=collect();if(JSON.stringify(entries)!==JSON.stringify(again)||entries.some(([,v])=>v===null))throw Error("storage changed");
   return {format:"VRSTK-WORK-RECOVERY",version:1,createdAt:now.toISOString(),entries:Object.fromEntries(entries)};
  }
- const api={createGuard,recoverySnapshot,journaledBatch,journalKey};if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.WorkStorageGuard=api;
+ const api={createGuard,recoverySnapshot,journaledBatch,journalKey,inspectJournal};if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.WorkStorageGuard=api;
 })(typeof globalThis!=="undefined"?globalThis:this);
