@@ -22,7 +22,7 @@
   if(registryRaw!==null){try{const raw=JSON.parse(registryRaw);registry=P.sanitize(raw);if(!same(raw,registry))issues.push({kind:"registry",profile:null})}catch{issues.push({kind:"registry",profile:null})}}
   const known=new Set(registry.profiles.map(p=>p.id)),seen=new Set(),records=new Map();
   for(let i=0;i<storage.length;i++){const k=storage.key(i);if(typeof k!=="string"||seen.has(k))continue;seen.add(k);const [base,id,...extra]=k.split("::");if(!P.keys.includes(base))continue;if(extra.length||id!==undefined&&!/^p-[a-f0-9]{32}$/.test(id)){issues.push({kind:"unknown",profile:null});continue}records.set(k,storage.getItem(k));if(id&&!known.has(id))issues.push({kind:"orphan",profile:id,section:base})}
-  for(const p of registry.profiles){const data={};let valid=true;for(const k of P.keys){const key=P.storageKey(k,p.id),raw=storage.getItem(key);records.set(key,raw);try{data[k]=raw===null?null:JSON.parse(raw)}catch{valid=false;issues.push({kind:"json",profile:p.id,section:k})}}if(valid){for(const k of P.keys){try{validateData(Object.fromEntries(P.keys.map(x=>[x,x===k?data[x]:null])))}catch{issues.push({kind:"schema",profile:p.id,section:k})}}}}
+  for(const p of registry.profiles){for(const k of P.keys){const key=P.storageKey(k,p.id),raw=storage.getItem(key);if(records.has(key)&&records.get(key)!==raw)issues.push({kind:"unstable",profile:p.id,section:k});records.set(key,raw);let value;try{value=raw===null?null:JSON.parse(raw)}catch{issues.push({kind:"json",profile:p.id,section:k});continue}try{validateData(Object.fromEntries(P.keys.map(x=>[x,x===k?value:null])))}catch{issues.push({kind:"schema",profile:p.id,section:k})}}}
   if(storage.getItem(P.registryKey)!==registryRaw||[...records].some(([k,v])=>storage.getItem(k)!==v)||storage.length!==seen.size)issues.push({kind:"unstable",profile:null});
   return {profiles:registry.profiles.length,records:[...records.values()].filter(v=>v!==null).length,issues};
  }
@@ -36,8 +36,9 @@
  }
  async function digest(text){const bytes=new TextEncoder().encode(text);assert(bytes.length<=LIMIT,"size");const hash=await cryptoAPI.subtle.digest("SHA-256",bytes);return Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,"0")).join("")}
  function snapshot(storage,scope,activeId,now=new Date()){
-  const reg=P.sanitize(JSON.parse(storage.getItem(P.registryKey)||"{}")),active=reg.profiles.some(p=>p.id===activeId)?activeId:reg.active;
-  const profiles=reg.profiles.filter(p=>scope==="all"||p.id===active).map(profile=>({profile,data:Object.fromEntries(P.keys.map(k=>{const raw=storage.getItem(P.storageKey(k,profile.id));return [k,raw===null?null:JSON.parse(raw)]}))}));
+  const registryRaw=storage.getItem(P.registryKey),registry=registryRaw===null?null:JSON.parse(registryRaw),reg=P.sanitize(registry);assert(registryRaw===null||same(registry,reg),"registry");assert(storage.getItem(G.journalKey)===null,"pending journal");const active=reg.profiles.some(p=>p.id===activeId)?activeId:reg.active,reads=new Map([[P.registryKey,registryRaw],[G.journalKey,null]]);
+  const profiles=reg.profiles.filter(p=>scope==="all"||p.id===active).map(profile=>({profile,data:Object.fromEntries(P.keys.map(k=>{const key=P.storageKey(k,profile.id),raw=storage.getItem(key);reads.set(key,raw);return [k,raw===null?null:JSON.parse(raw)]}))}));
+  assert([...reads].every(([k,v])=>storage.getItem(k)===v),"storage changed");
   return validatePayload({format,version,scope,createdAt:now.toISOString(),active,preferences:{language:storage.getItem("vrstk-lang"),theme:storage.getItem("vrstk-theme")},profiles});
  }
  async function encode(payload){validatePayload(payload);const json=JSON.stringify(payload);return JSON.stringify({algorithm:"SHA-256",checksum:await digest(json),payload:json},null,2)}
