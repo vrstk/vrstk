@@ -1,5 +1,8 @@
 # VRSTK Website — changelog
 
+## Proposed RC 1.0.0-rc.33 / WORK backup transaction journal
+- Extend persistent before/after journal to additive backup import and profile deletion, including registry and up to 121 changed keys. Pending journal blocks all further operations. Import retains existing staged rollback; deletion retains journal if interrupted. Coherent journals may be acknowledged; mixed backup transactions remain blocked and exportable, not replayed. Additional storage quota required before any multi-key mutation. Existing data format unchanged.
+
 ## Proposed RC 1.0.0-rc.32 / WORK integrity audit
 - On-demand read-only audit of all registered profiles, registry, known storage keys, malformed JSON, invalid domain records and unregistered profile data. Reports profile and section identifiers without exposing raw contents. No automatic repair or deletion; audit detects observed changes but is not an atomic snapshot. Existing data format unchanged.
 
