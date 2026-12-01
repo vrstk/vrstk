@@ -64,45 +64,36 @@
 }
 </script>
 </head>
-<body>
+<body class="landing">
 <a class="skip" href="#main" data-i="skip">К содержанию</a>
-<header class="wrap top">
+<header class="wrap top landing-header">
 <a href="./" class="brand" aria-label="VRSTK"><img class="logo dark-logo" src="assets/logo-dark.svg" alt="VRSTK"><img class="logo light-logo" src="assets/logo-light.svg" alt="VRSTK"></a>
-<nav aria-label="Navigation"><a href="#work" data-i="navProducts">Продукты</a><a href="#downloads" data-i="navDownloads">Загрузки</a><a href="#services" data-i="navServices">Услуги</a><a href="#about" data-i="navAbout">О бренде</a><a href="https://github.com/vrstk/vrstk">GitHub ↗</a></nav>
+<nav aria-label="Navigation"><a href="#work" data-i="navProducts">VRSTK WORK</a><a href="#about" data-i="navAbout">О студии</a></nav>
 <div class="controls"><button id="lang" type="button" aria-label="English">EN</button><button id="theme" type="button" aria-label="Светлая тема">☀</button></div>
 </header>
 <main id="main" class="wrap">
-<section class="hero">
-<div class="hero-copy"><p class="eyebrow"><span class="dot"></span> INDEPENDENT DIGITAL DEVELOPMENT</p>
-<h1 data-i="headline">От вёрстки<br>к технологиям<span>.</span></h1>
-<p class="subtitle" data-i="intro">Создаём практичные цифровые продукты для работы, бизнеса и повседневной жизни.</p>
-<div class="actions"><a class="btn primary" href="work-calendar.html" data-i="openWork">Открыть VRSTK WORK →</a><a class="btn" href="#work" data-i="browse">О продукте ↓</a></div>
+<div id="products" aria-hidden="true"></div><div id="downloads" aria-hidden="true"></div>
+<section class="hero landing-hero" id="work" aria-labelledby="work-title">
+<div class="hero-copy"><h2 class="landing-product-label" id="work-title">VRSTK WORK</h2>
+<h1 data-i="headline">Твой график. Твоё время. Твои деньги.</h1>
+<p class="subtitle" data-i="intro">Календарь смен, учёт рабочих часов, расчёт заработка и личные финансы — в одном приложении.</p>
+<div class="actions"><a class="btn primary" href="work-calendar.html" data-i="openWork">Открыть VRSTK WORK</a><a class="btn landing-secondary" href="#features" data-i="browse">Возможности</a></div>
+<p class="landing-note small muted" data-i="heroNote">Бесплатно · Без регистрации</p>
 </div>
-<div class="hero-art" aria-hidden="true"><div class="grid-art"></div><img src="assets/symbol-dark.svg" class="dark-logo" alt=""><img src="assets/symbol-light.svg" class="light-logo" alt=""><span>01 / VRSTK</span></div>
+<div class="hero-art" aria-hidden="true"><div class="grid-art"></div><img src="assets/symbol-dark.svg" class="dark-logo" alt=""><img src="assets/symbol-light.svg" class="light-logo" alt=""></div>
 </section>
-<div id="products" aria-hidden="true"></div>
-<section class="section" id="work" aria-labelledby="work-title">
-<div class="section-head"><div><p class="eyebrow">01 / FIRST PRODUCT</p><h2 id="work-title">VRSTK WORK</h2></div><p class="muted" data-i="workStage">Веб-версия доступна · Android готовится</p></div>
-<p class="subtitle" data-i="workIntro">Твой график. Твоё время. Твои деньги. Бесплатный календарь, расчёт заработка, финансовый журнал и отчёты.</p>
-<p class="work-cta"><a class="btn primary" href="work-calendar.html" data-i="calendarLink">Открыть бесплатный календарь смен →</a></p><div class="products">
-<article class="product"><h3 data-i="workSchedule">Календарь смен</h3><p class="description" data-i="workScheduleDesc">Графики 2/2, 3/3, 5/2 и произвольные циклы. Индивидуальные смены и шаблоны.</p></article>
-<article class="product"><h3 data-i="workTime">Рабочее время</h3><p class="description" data-i="workTimeDesc">Учёт часов, перерывов, ночных смен и переработок.</p></article>
-<article class="product"><h3 data-i="workPay">Прогноз заработка</h3><p class="description" data-i="workPayDesc">Настраиваемая ставка и доплаты. Ориентировочный расчёт, не расчётный лист работодателя.</p></article>
-</div><p class="small muted" data-i="workNotice">Веб-версия работает бесплатно, без регистрации. Android-приложение ещё не выпущено.</p>
+<section class="section landing-section" id="features" aria-labelledby="features-title">
+<h2 id="features-title" data-i="features">Возможности VRSTK WORK</h2>
+<div class="products landing-features"><article class="product landing-feature"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v16H3z M7 3v4 M17 3v4 M3 10h18 M7 14h2 M12 14h2 M7 17h2"/></svg><div><h3 data-i="workSchedule">Календарь смен</h3><p class="description" data-i="workScheduleDesc">Графики 2/2, 3/3, 5/2 и свои циклы. Настраивайте отдельные смены.</p></div></article><article class="product landing-feature"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M12 6v6l4 2"/></svg><div><h3 data-i="workTime">Рабочее время</h3><p class="description" data-i="workTimeDesc">Учитывайте часы, перерывы, ночные смены и переработки.</p></div></article><article class="product landing-feature"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18v14H3z M3 6l14-3v3 M21 11h-6v5h6 M17 13.5h.1"/></svg><div><h3 data-i="workPay">Заработок и финансы</h3><p class="description" data-i="workPayDesc">Оценивайте заработок, записывайте выплаты и авансы.</p></div></article><article class="product landing-feature"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V4 M4 20h16 M8 16v-5 M12 16V8 M16 16V5"/></svg><div><h3 data-i="workReports">Отчёты и профили</h3><p class="description" data-i="workReportsDesc">Ведите несколько рабочих профилей, экспортируйте отчёты и резервные копии.</p></div></article></div>
+<p class="small muted landing-estimate" data-i="estimate">Расчёт заработка ориентировочный и не заменяет расчётный лист работодателя.</p>
+<div class="landing-cta"><a class="btn primary" href="work-calendar.html" data-i="openWork">Открыть VRSTK WORK</a></div>
+<p class="small muted" data-i="workNotice">Веб-версия работает бесплатно, без регистрации. Android-приложение ещё не выпущено.</p>
+<details class="landing-faq"><summary data-i="installTitle">Как пользоваться на телефоне?</summary><p data-i="installText">Откройте VRSTK WORK в браузере. Если браузер поддерживает установку веб-приложений, используйте его меню «Установить приложение» или «Добавить на главный экран».</p></details>
+<details class="landing-faq"><summary data-i="privacyTitle">Где хранятся мои данные?</summary><p data-i="privacyText">Введённые рабочие и финансовые данные сохраняются локально в браузере. Делайте резервные копии в настройках WORK: очистка данных браузера может удалить записи.</p></details>
 </section>
-<section class="section" id="downloads">
-<div class="section-head"><div><p class="eyebrow">02 / DOWNLOADS</p><h2 data-i="downloadsTitle">Центр загрузок</h2></div><p class="muted" data-i="downloadsDesc">Официальные версии продуктов VRSTK.</p></div>
-<article class="product ecosystem-download"><h3>VRSTK WORK</h3><p class="description" data-i="downloadWeb">Веб-приложение доступно бесплатно, без регистрации.</p><div class="actions"><a class="btn primary" href="work-calendar.html" data-i="openWork">Открыть VRSTK WORK →</a></div><p class="small muted" data-i="downloadAndroid">Android: APK ещё не опубликован. Ссылка появится после официального выпуска.</p></article>
-</section>
-<section class="section about" id="about"><div><p class="eyebrow">03 / ABOUT</p><h2 data-i="aboutTitle">Всё началось с вёрстки.</h2><p data-i="aboutText">VRSTK — согласные буквы слова «вёрстка». От макетов Figma и веб-интерфейсов — к собственной экосистеме практичных цифровых продуктов.</p><p class="muted" data-i="aboutPrinciples">Понятные интерфейсы. Практичная автоматизация. Проверяемые результаты.</p><a href="https://github.com/vrstk/vrstk" class="text-link" data-i="more">Открыть профиль бренда ↗</a></div><div class="origin" aria-label="Вёрстка, ВРСТК, VRSTK"><span>ВЁРСТКА</span><span>ВРСТК</span><strong>VRSTK<span>.</span></strong></div></section>
-<section class="section" id="services" aria-labelledby="services-title">
-<div class="section-head"><div><p class="eyebrow">04 / STUDIO</p><h2 id="services-title" data-i="servicesTitle">Направления студии</h2></div><p class="muted" data-i="servicesIntro">Развиваем собственные продукты и готовим услуги для бизнеса.</p></div>
-<div class="products">
-<article class="product"><h3>VRSTK WEB</h3><p class="description" data-i="serviceWeb">Адаптивные сайты, лендинги и веб-приложения.</p></article>
-<article class="product"><h3>VRSTK APPS</h3><p class="description" data-i="serviceApps">Практичные Android-приложения и утилиты.</p></article>
-<article class="product"><h3>VRSTK AUTOMATION</h3><p class="description" data-i="serviceAutomation">Автоматизация повторяющихся процессов и обработка данных.</p></article>
-</div><p class="small muted" data-i="servicesNotice">Коммерческие предложения, цены и канал связи готовятся. Сейчас наш главный продукт — VRSTK WORK.</p><a class="btn" href="https://github.com/vrstk/vrstk" data-i="github">Репозиторий VRSTK ↗</a>
+<section class="section landing-section landing-about" id="about">
+<h2 data-i="aboutTitle">От вёрстки к технологиям.</h2><p data-i="aboutText">VRSTK — независимая технологическая студия. Название возникло из согласных букв слова «вёрстка»: ВРСТК → VRSTK. Создаём практичные цифровые продукты для работы, бизнеса и повседневной жизни.</p>
 </section>
 </main>
-<footer class="wrap footer"><div><strong>VRSTK</strong><p class="small muted">Design · Development · Intelligence</p></div><a href="https://github.com/vrstk/vrstk">GitHub ↗</a><p class="small muted">© <span id="year">2026</span> VRSTK</p></footer>
+<footer class="wrap footer landing-footer"><div><strong>VRSTK</strong><p class="small muted" data-i="footer">Независимая технологическая студия</p></div><p class="small muted">© <span id="year">2026</span> VRSTK</p></footer>
 </body></html>
