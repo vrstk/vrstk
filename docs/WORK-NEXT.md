@@ -19,3 +19,7 @@ Proposed design (not yet implemented or approved as accounting policy):
 After reliable web acceptance, scope a standalone Android product with data portability and signing strategy. Do not publish fictitious APKs. MASTER, TOOLS, CHECK and CLOUD remain future concepts.
 
 No source or storage schema changes in this planning update.
+
+## Update: WORK 0.7.0 / 0.7.1
+
+0.7.0 merged in 68eae185; main QA 46602209998 and Pages 46602207947 succeeded. 0.7.1 proposes cumulative recorded balances with confirmed prior wages, explicit forecast/exclusion notes, and independent reimbursements. No automatic transfer entries or schema migration. Exported reports remain monthly in this increment. Physical Android acceptance still open.
