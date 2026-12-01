@@ -30,14 +30,14 @@
    return {state:before===count?"before":after===count?"after":"mixed",count,before,after};
   }catch{return {state:"invalid",count:0}}
  }
- function createGuard(storage,keys,onBlocked=()=>{},initial=new Map()){
+ function createGuard(storage,keys,onBlocked=()=>{},initial=new Map(),access=()=>""){
   const expected=new Map();let reason="";
   function block(code){if(!reason){reason=code;onBlocked(code)}}
-  try{if(storage.getItem(journalKey)!==null)block("journal");for(const key of keys){const raw=initial.has(key)?initial.get(key):storage.getItem(key);if(raw!==null){const value=JSON.parse(raw),array=key.split("::")[0]==="vrstk-work-templates-v1";if(array?!Array.isArray(value):!value||typeof value!=="object"||Array.isArray(value))throw Error("invalid storage")}expected.set(key,raw)}}catch{block("read")}
-  function check(){if(!reason){try{if(storage.getItem(journalKey)!==null)block("journal");for(const [key,raw] of expected)if(storage.getItem(key)!==raw){block("conflict");break}}catch{block("read")}}if(reason)throw Error("storage "+reason)}
+  try{if(storage.getItem(journalKey)!==null)block("journal");for(const key of keys){const raw=initial.has(key)?initial.get(key):storage.getItem(key);if(raw!==null){const value=JSON.parse(raw),array=key.split("::")[0]==="vrstk-work-templates-v1";if(array?!Array.isArray(value):!value||typeof value!=="object"||Array.isArray(value))throw Error("invalid storage")}expected.set(key,raw)}if(access())block(access())}catch{block("read")}
+  function check(){if(!reason){try{if(access())block(access());if(storage.getItem(journalKey)!==null)block("journal");for(const [key,raw] of expected)if(storage.getItem(key)!==raw){block("conflict");break}}catch{block("read")}}if(reason)throw Error("storage "+reason)}
   function write(changes,writer){check();try{writer()}catch(error){try{check()}catch{}throw error}for(const [key,value] of changes)if(expected.has(key))expected.set(key,value);check()}
   function external(event){if(event.key===journalKey)return;if(event.key===null||expected.has(event.key)&&event.newValue!==expected.get(event.key))block("conflict")}
-  return {check,write,external,reason:()=>reason};
+  return {check,write,external,reason:()=>reason||access()};
  }
  // Emergency export preserves original strings, including malformed JSON and unregistered profile keys.
  function recoverySnapshot(storage,now=new Date()){
@@ -56,5 +56,19 @@
    return await action();
   });
  }
- const api={createGuard,recoverySnapshot,journaledBatch,journalKey,inspectJournal,withWriteLock,lockName};if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.WorkStorageGuard=api;
+ // Hold a single writer lease for the document lifetime, including synchronous legacy save paths.
+ function acquireSession(locks){
+  return new Promise(resolve=>{
+   let reason="lockPending",releaseHold=null,settled=false;
+   const session={reason:()=>reason,release(){if(!reason)reason="lockLost";if(releaseHold){const release=releaseHold;releaseHold=null;release()}}};
+   const finish=()=>{if(!settled){settled=true;resolve(session)}};
+   if(!locks||typeof locks.request!=="function"){reason="lockUnsupported";finish();return}
+   try{Promise.resolve(locks.request(lockName,{mode:"exclusive",ifAvailable:true},lock=>{
+    if(!lock){reason="lockBusy";finish();return}
+    return new Promise(release=>{releaseHold=release;reason="";finish()});
+   })).then(()=>{if(!reason)reason="lockLost";finish()},()=>{reason=settled?"lockLost":"lockUnsupported";finish()})}
+   catch{reason="lockUnsupported";finish()}
+  });
+ }
+ const api={createGuard,recoverySnapshot,journaledBatch,journalKey,inspectJournal,withWriteLock,lockName,acquireSession};if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.WorkStorageGuard=api;
 })(typeof globalThis!=="undefined"?globalThis:this);
