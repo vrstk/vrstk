@@ -5,6 +5,7 @@ on:
       - 'phase-06/website-v0.1.0'
     paths:
       - 'docs/**'
+      - 'scripts/prepare-website-rollback.cjs'
       - 'tests/website-integration.test.cjs'
       - 'tests/website-pwa-transition.cjs'
       - 'tests/website-next-browser.cjs'
@@ -29,7 +30,19 @@ jobs:
       - run: node tests/website-next-browser.cjs
         env:
           VRSTK_INTEGRATED: '1'
+      - name: Prepare emergency rollback overlay
+        run: node scripts/prepare-website-rollback.cjs "$RUNNER_TEMP/vrstk-rollback"
       - run: node tests/website-pwa-transition.cjs
+        env:
+          VRSTK_ROLLBACK_DIR: ${{ runner.temp }}/vrstk-rollback
+      - name: Upload tested emergency rollback overlay
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: website-emergency-rollback
+          path: ${{ runner.temp }}/vrstk-rollback/
+          if-no-files-found: error
+          retention-days: 30
       - name: Upload candidate screenshots
         if: always()
         uses: actions/upload-artifact@v4

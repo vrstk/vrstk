@@ -1,8 +1,8 @@
 "use strict";
 const {chromium}=require("playwright");const assert=require("node:assert/strict");const http=require("node:http");const fs=require("node:fs");const path=require("node:path");const cp=require("node:child_process");
-const root=path.resolve(__dirname,"../docs");const baseline="38810fada49e48c6138c01d27824a556bb8d9e1f";const oldIndex=cp.execFileSync("git",["show",baseline+":docs/index.html"]);const oldSW=cp.execFileSync("git",["show",baseline+":docs/sw.js"]);let version="old";
+const root=path.resolve(__dirname,"../docs");const baseline="38810fada49e48c6138c01d27824a556bb8d9e1f";const oldIndex=cp.execFileSync("git",["show",baseline+":docs/index.html"]);const oldSW=cp.execFileSync("git",["show",baseline+":docs/sw.js"]);const rollbackDir=process.env.VRSTK_ROLLBACK_DIR;if(!rollbackDir)throw Error("VRSTK_ROLLBACK_DIR required: prepare the tested overlay first");const rollbackMeta=JSON.parse(fs.readFileSync(path.join(rollbackDir,"ROLLBACK.json"),"utf8"));const rollbackIndex=fs.readFileSync(path.join(rollbackDir,"index.html")),rollbackSW=fs.readFileSync(path.join(rollbackDir,"sw.js"));const crypto=require("node:crypto");for(const [name,bytes] of [["index.html",rollbackIndex],["sw.js",rollbackSW]])assert.equal(crypto.createHash("sha256").update(bytes).digest("hex"),rollbackMeta.files[name]);assert.equal(rollbackMeta.baseline,baseline);assert.equal(rollbackMeta.sourceCommit,cp.execFileSync("git",["rev-parse","HEAD"]).toString().trim());assert.deepEqual(rollbackIndex,oldIndex);assert.doesNotMatch(rollbackSW.toString(),/\bskipWaiting\s*\(/);let version="old";
 const types={".html":"text/html; charset=utf-8",".js":"application/javascript",".css":"text/css",".svg":"image/svg+xml",".json":"application/json",".webmanifest":"application/manifest+json",".png":"image/png",".woff2":"font/woff2",".ttf":"font/ttf"};
-const server=http.createServer((req,res)=>{try{const u=new URL(req.url,"http://localhost");if(u.pathname==="/__qa-observer.html"){res.setHeader("Content-Type","text/html; charset=utf-8");res.setHeader("Cache-Control","no-store");return res.end("<!doctype html><html lang=ru><title>QA lifecycle harness</title><h1>QA lifecycle harness</h1></html>")}if(!u.pathname.startsWith("/vrstk/"))return res.writeHead(404).end();let name=decodeURIComponent(u.pathname.slice(7));let f=path.resolve(root,name);if(f!==root&&!f.startsWith(root+path.sep))return res.writeHead(403).end();if(fs.existsSync(f)&&fs.statSync(f).isDirectory())f=path.join(f,"index.html");if(!fs.existsSync(f)||!fs.statSync(f).isFile())return res.writeHead(404).end();res.setHeader("Cache-Control","no-store");res.setHeader("Content-Type",types[path.extname(f)]||"application/octet-stream");if(version==="old"){if(f===path.join(root,"index.html"))return res.end(oldIndex);if(f===path.join(root,"sw.js"))return res.end(oldSW)}fs.createReadStream(f).pipe(res)}catch(e){res.writeHead(500).end(String(e))}});
+const server=http.createServer((req,res)=>{try{const u=new URL(req.url,"http://localhost");if(u.pathname==="/__qa-observer.html"){res.setHeader("Content-Type","text/html; charset=utf-8");res.setHeader("Cache-Control","no-store");return res.end("<!doctype html><html lang=ru><title>QA lifecycle harness</title><h1>QA lifecycle harness</h1></html>")}if(!u.pathname.startsWith("/vrstk/"))return res.writeHead(404).end();let name=decodeURIComponent(u.pathname.slice(7));let f=path.resolve(root,name);if(f!==root&&!f.startsWith(root+path.sep))return res.writeHead(403).end();if(fs.existsSync(f)&&fs.statSync(f).isDirectory())f=path.join(f,"index.html");if(!fs.existsSync(f)||!fs.statSync(f).isFile())return res.writeHead(404).end();res.setHeader("Cache-Control","no-store");res.setHeader("Content-Type",types[path.extname(f)]||"application/octet-stream");if(version==="old"||version==="rollback"){if(f===path.join(root,"index.html"))return res.end(version==="old"?oldIndex:rollbackIndex);if(f===path.join(root,"sw.js"))return res.end(version==="old"?oldSW:rollbackSW)}fs.createReadStream(f).pipe(res)}catch(e){res.writeHead(500).end(String(e))}});
 
 const snapshot=page=>page.evaluate(()=>Object.fromEntries(Object.keys(localStorage).filter(k=>k.startsWith("vrstk-work-")).sort().map(k=>[k,localStorage.getItem(k)])));
 async function poll(fn,label,timeout=30000){const deadline=Date.now()+timeout;let last;while(Date.now()<deadline){last=await fn();if(last===true)return;await new Promise(r=>setTimeout(r,100))}throw Error(label+" timed out: "+JSON.stringify(last))}
@@ -33,18 +33,24 @@ const reply=await work.evaluate(async()=>{const reg=await navigator.serviceWorke
 assert.equal(reply.type,"UPDATE_DEFERRED");await stillWaiting();await intact("QA draft before update");
 console.log("Legacy update click and ACTIVATE_UPDATE message deferred; active WORK draft and document preserved.");
 await saveDraft("2026-11-01","QA draft before update");
-await activateNaturally("vrstk-shell-website-dev.6","vrstk-shell-ecosystem-rc.4",/От вёрстки/);
+await activateNaturally("vrstk-shell-website-dev.7","vrstk-shell-ecosystem-rc.4",/От вёрстки/);
 await ctx.setOffline(true);
 for(const route of ["","products/","products/work/index.html","en/support/","about/index.html"]){const p=await tab(route);assert.ok(await p.locator("h1").isVisible());assert.equal(await p.locator(".site-header .primary").evaluate(el=>new URL(el.href).pathname),"/vrstk/work-calendar.html");await p.close()}
 await verifyWork("Updated version");
 await ctx.setOffline(false);home=await tab("");await home.waitForFunction(()=>!!navigator.serviceWorker.controller);
 await draft("2026-11-02","QA draft before rollback");
-await begin("old");
-// Candidate UI must display instructions, not send a force-activation command to the old rollback SW.
+await begin("rollback");
+// Candidate UI must display instructions, not send a force-activation command.
 await home.locator("#vrstk-update-status").waitFor({state:"visible"});assert.match(await home.locator("#vrstk-update-status").innerText(),/закройте все вкладки/);assert.equal(await home.locator("#vrstk-update").count(),0);
-await stillWaiting();await intact("QA draft before rollback");await saveDraft("2026-11-02","QA draft before rollback");
+// An unmodified WORK client can still send the legacy command. Exercise the real handler
+// and also a MessageChannel request while its modal draft remains open.
+await work.locator("#vrstk-update").waitFor({state:"visible"});
+await work.locator("#vrstk-update").evaluate(button=>button.click());
+const rollbackReply=await work.evaluate(async()=>{const reg=await navigator.serviceWorker.getRegistration();const channel=new MessageChannel();return await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(Error("rollback defer acknowledgement missing")),5000);channel.port1.onmessage=e=>{clearTimeout(timeout);resolve(e.data)};reg.waiting.postMessage({type:"ACTIVATE_UPDATE"},[channel.port2])})});
+assert.equal(rollbackReply.type,"UPDATE_DEFERRED");await stillWaiting();await intact("QA draft before rollback");console.log("Emergency rollback rejected legacy forced activation while WORK draft remained intact.");
+await saveDraft("2026-11-02","QA draft before rollback");
 console.log("Rollback notice visible, WORK draft preserved and explicitly saved before closing tabs.");
-await activateNaturally("vrstk-shell-ecosystem-rc.4","vrstk-shell-website-dev.6",/Твой график/);
+await activateNaturally(rollbackMeta.rollbackCache,"vrstk-shell-website-dev.7",/Твой график/);
 await ctx.setOffline(true);await verifyWork("Rolled-back version");
-assert.deepEqual(errors,[]);console.log("PWA multi-tab transition old -> new -> old; natural activation, drafts and persisted WORK data verified.");await ctx.close();
+assert.deepEqual(errors,[]);console.log("PWA multi-tab transition old -> new -> safe rollback; tested overlay, natural activation, drafts and persisted WORK data verified.");await ctx.close();
 }finally{if(browser)await browser.close();await new Promise(r=>server.close(r))}})().catch(e=>{console.error(e);process.exitCode=1});
