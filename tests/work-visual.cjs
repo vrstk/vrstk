@@ -21,5 +21,8 @@ await p.locator('.work-nav a[href="#'+id+'"]').click();await p.evaluate(()=>scro
 await p.locator('.work-nav a[href="#calendar-title"]').click();await p.locator("#calendar-title").click();await capture("month-picker");await p.locator("#picker-cancel").click();await p.locator('[data-date="2026-11-02"]').click();for(const id of ["editor-tariffs-panel","editor-template-panel","editor-event-panel"])assert.equal(await p.locator("#"+id).evaluate(el=>el.open),false);await capture("day-editor");await p.locator("#edit-rate").fill("720");await p.locator("#edit-close").click();await p.locator("#work-confirm").waitFor({state:"visible"});await capture("discard-confirmation");await p.locator("#work-confirm-yes").click();
 }
 await ctx.close();}
-assert.equal(records.length,60);console.log("Captured "+records.length+" visual QA screenshots.");
+assert.equal(records.filter(r=>r.screen==="landing").length,12);
+assert.equal(records.filter(r=>r.screen!=="landing").length,60);
+assert.equal(new Set(records.map(r=>r.file)).size,72);
+assert.equal(records.length,72);console.log("Captured "+records.length+" visual QA screenshots.");
 }finally{fs.writeFileSync(path.join(out,"manifest.json"),JSON.stringify({fixture:"Synthetic test data only; no real user profiles",screenshots:records},null,2));if(browser)await browser.close();server.close()}})().catch(e=>{console.error(e);process.exitCode=1});
