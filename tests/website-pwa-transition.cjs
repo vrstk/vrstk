@@ -2,45 +2,49 @@
 const {chromium}=require("playwright");const assert=require("node:assert/strict");const http=require("node:http");const fs=require("node:fs");const path=require("node:path");const cp=require("node:child_process");
 const root=path.resolve(__dirname,"../docs");const baseline="38810fada49e48c6138c01d27824a556bb8d9e1f";const oldIndex=cp.execFileSync("git",["show",baseline+":docs/index.html"]);const oldSW=cp.execFileSync("git",["show",baseline+":docs/sw.js"]);let version="old";
 const types={".html":"text/html; charset=utf-8",".js":"application/javascript",".css":"text/css",".svg":"image/svg+xml",".json":"application/json",".webmanifest":"application/manifest+json",".png":"image/png",".woff2":"font/woff2",".ttf":"font/ttf"};
-const server=http.createServer((req,res)=>{try{const u=new URL(req.url,"http://localhost");if(!u.pathname.startsWith("/vrstk/"))return res.writeHead(404).end();if(u.pathname==="/vrstk/__qa-transition.html"){res.setHeader("Content-Type","text/html; charset=utf-8");res.setHeader("Cache-Control","no-store");return res.end("<!doctype html><html lang=ru><title>QA lifecycle harness</title><h1>QA lifecycle harness</h1></html>")}let name=decodeURIComponent(u.pathname.slice(7));let f=path.resolve(root,name);if(f!==root&&!f.startsWith(root+path.sep))return res.writeHead(403).end();if(fs.existsSync(f)&&fs.statSync(f).isDirectory())f=path.join(f,"index.html");if(!fs.existsSync(f)||!fs.statSync(f).isFile())return res.writeHead(404).end();res.setHeader("Cache-Control","no-store");res.setHeader("Content-Type",types[path.extname(f)]||"application/octet-stream");if(version==="old"){if(f===path.join(root,"index.html"))return res.end(oldIndex);if(f===path.join(root,"sw.js"))return res.end(oldSW)}fs.createReadStream(f).pipe(res)}catch(e){res.writeHead(500).end(String(e))}});
+const server=http.createServer((req,res)=>{try{const u=new URL(req.url,"http://localhost");if(u.pathname==="/__qa-observer.html"){res.setHeader("Content-Type","text/html; charset=utf-8");res.setHeader("Cache-Control","no-store");return res.end("<!doctype html><html lang=ru><title>QA lifecycle harness</title><h1>QA lifecycle harness</h1></html>")}if(!u.pathname.startsWith("/vrstk/"))return res.writeHead(404).end();let name=decodeURIComponent(u.pathname.slice(7));let f=path.resolve(root,name);if(f!==root&&!f.startsWith(root+path.sep))return res.writeHead(403).end();if(fs.existsSync(f)&&fs.statSync(f).isDirectory())f=path.join(f,"index.html");if(!fs.existsSync(f)||!fs.statSync(f).isFile())return res.writeHead(404).end();res.setHeader("Cache-Control","no-store");res.setHeader("Content-Type",types[path.extname(f)]||"application/octet-stream");if(version==="old"){if(f===path.join(root,"index.html"))return res.end(oldIndex);if(f===path.join(root,"sw.js"))return res.end(oldSW)}fs.createReadStream(f).pipe(res)}catch(e){res.writeHead(500).end(String(e))}});
 
 const snapshot=page=>page.evaluate(()=>Object.fromEntries(Object.keys(localStorage).filter(k=>k.startsWith("vrstk-work-")).sort().map(k=>[k,localStorage.getItem(k)])));
 async function poll(fn,label,timeout=30000){const deadline=Date.now()+timeout;let last;while(Date.now()<deadline){last=await fn();if(last===true)return;await new Promise(r=>setTimeout(r,100))}throw Error(label+" timed out: "+JSON.stringify(last))}
 (async()=>{let browser;try{
-await new Promise(r=>server.listen(0,"127.0.0.1",r));const url="http://127.0.0.1:"+server.address().port+"/vrstk/";browser=await chromium.launch();const ctx=await browser.newContext();const page=await ctx.newPage();const errors=[];page.on("pageerror",e=>errors.push(String(e)));
-await page.goto(url);await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
-await page.goto(url+"work-calendar.html");await page.waitForFunction(()=>document.documentElement.dataset.workReady==="true");
-await page.locator('.work-nav a[href="#settings"]').click();await page.locator("#month").fill("2026-11");await page.locator("#pay-group > summary").click();await page.locator("#rate").fill("451");
-await page.waitForFunction(()=>JSON.parse(localStorage.getItem("vrstk-work-calendar-v1")||"{}").rate==="451");
-await page.locator('.work-nav a[href="#finance"]').click();await page.locator("#finance-add-panel > summary").click();await page.locator("#finance-kind").selectOption("advance");await page.locator("#finance-date").fill("2026-11-15");await page.locator("#finance-amount").fill("20000");await page.locator("#finance-comment").fill("QA synthetic advance");await page.locator("#finance-add button[type=submit]").click();
-assert.equal(await page.locator("#finance-history .finance-row").count(),1);
-const before=await snapshot(page);assert.ok(before["vrstk-work-calendar-v1"]);assert.ok(before["vrstk-work-finance-v1"]);assert.match(before["vrstk-work-finance-v1"],/QA synthetic advance/);
+await new Promise(r=>server.listen(0,"127.0.0.1",r));const origin="http://127.0.0.1:"+server.address().port,url=origin+"/vrstk/";browser=await chromium.launch();const ctx=await browser.newContext();const errors=[];
+async function tab(route){const p=await ctx.newPage();p.on("pageerror",e=>errors.push(String(e)));await p.goto(url+route);return p}
+const observer=await ctx.newPage();await observer.goto(origin+"/__qa-observer.html");assert.equal(await observer.evaluate(()=>navigator.serviceWorker.controller),null,"observer must not block natural activation");
+let home=await tab("");await home.waitForFunction(()=>!!navigator.serviceWorker.controller);
+let work=await tab("work-calendar.html");await work.waitForFunction(()=>document.documentElement.dataset.workReady==="true");
+await work.locator('.work-nav a[href="#settings"]').click();await work.locator("#month").fill("2026-11");await work.locator("#pay-group > summary").click();await work.locator("#rate").fill("451");
+await work.waitForFunction(()=>JSON.parse(localStorage.getItem("vrstk-work-calendar-v1")||"{}").rate==="451");
+await work.locator('.work-nav a[href="#finance"]').click();await work.locator("#finance-add-panel > summary").click();await work.locator("#finance-kind").selectOption("advance");await work.locator("#finance-date").fill("2026-11-15");await work.locator("#finance-amount").fill("20000");await work.locator("#finance-comment").fill("QA synthetic advance");await work.locator("#finance-add button[type=submit]").click();
+assert.equal(await work.locator("#finance-history .finance-row").count(),1);
+let expected=await snapshot(work);assert.match(expected["vrstk-work-finance-v1"],/QA synthetic advance/);
 console.log("QA seeded persisted WORK settings and finance record.");
-// Keep a neutral controlled page open: old/new UI reload handlers must not interrupt lifecycle instrumentation.
-async function harness(){await page.goto(url+"__qa-transition.html");await page.waitForFunction(()=>!!navigator.serviceWorker.controller);}
-async function transition(target,cache,previousCache){
-await harness();
-await page.evaluate(()=>{window.qaPreviousController=navigator.serviceWorker.controller;window.qaControllerChanges=0;navigator.serviceWorker.addEventListener("controllerchange",()=>{window.qaControllerChanges++})});
-version=target;
-await page.evaluate(async()=>{const reg=await navigator.serviceWorker.getRegistration();if(!reg)throw Error("registration missing");await reg.update()});
-let sent=false;
-await poll(async()=>{const result=await page.evaluate(async()=>{const reg=await navigator.serviceWorker.getRegistration();const waiting=reg?.waiting;if(waiting){waiting.postMessage({type:"ACTIVATE_UPDATE"});return "sent"}return "waiting unavailable"});sent=result==="sent";return sent||result},"explicit waiting-worker activation");
-assert.ok(sent,"ACTIVATE_UPDATE not sent");
-await poll(()=>page.evaluate(async({cache,previousCache})=>{const reg=await navigator.serviceWorker.getRegistration(),keys=await caches.keys();const changed=navigator.serviceWorker.controller!==window.qaPreviousController;return changed&&window.qaControllerChanges>0&&reg?.active?.state==="activated"&&!reg.waiting&&keys.includes(cache)&&!keys.includes(previousCache)?true:{changed,changes:window.qaControllerChanges,active:reg?.active?.state,waiting:!!reg?.waiting,keys}}, {cache,previousCache}),"controller switch and cache cleanup");
-const cached=await page.evaluate(async({cache,url})=>{const c=await caches.open(cache);const r=await c.match(url+"index.html");return r?await r.text():""},{cache,url});
-assert.match(cached,target==="new"?/От вёрстки/:/Твой график/);
-assert.deepEqual(await snapshot(page),before,"WORK data during activation "+target);
-console.log("PWA "+target+": explicit activation, changed controller, old cache removed, expected home cached and WORK data unchanged.");
-}
-await transition("new","vrstk-shell-website-dev.4","vrstk-shell-ecosystem-rc.4");
-await page.goto(url);assert.match(await page.locator("h1").textContent(),/От вёрстки/);
+async function draft(date,title){await work.locator('.work-nav a[href="#calendar-title"]').click();await work.locator('[data-date="'+date+'"]').click();await work.locator("#day-dialog").waitFor({state:"visible"});const panel=work.locator("#editor-event-panel");if(!await panel.evaluate(e=>e.open))await panel.locator("summary").click();await work.locator("#event-title").fill(title);await work.evaluate(()=>{window.qaDraftDocument="same-document";window.qaDraftController=navigator.serviceWorker.controller});assert.deepEqual(await snapshot(work),expected,"draft not persisted");}
+async function intact(title){assert.ok(await work.locator("#day-dialog").isVisible());assert.equal(await work.locator("#event-title").inputValue(),title);assert.equal(await work.evaluate(()=>window.qaDraftDocument),"same-document");assert.equal(await work.evaluate(()=>navigator.serviceWorker.controller===window.qaDraftController),true);assert.deepEqual(await snapshot(work),expected,"draft not silently persisted");}
+async function begin(target){await observer.evaluate(async url=>{const reg=await navigator.serviceWorker.getRegistration(url);window.qaPriorActive=reg.active},url);version=target;await observer.evaluate(async url=>{const reg=await navigator.serviceWorker.getRegistration(url);await reg.update()},url);await poll(()=>observer.evaluate(async url=>!!(await navigator.serviceWorker.getRegistration(url))?.waiting,url),"worker waiting");}
+async function stillWaiting(){assert.equal(await observer.evaluate(async url=>{const reg=await navigator.serviceWorker.getRegistration(url);return !!reg.waiting&&reg.active===window.qaPriorActive},url),true,"update must stay waiting while WORK is open")}
+async function saveDraft(date,title){await work.locator("#editor button[type=submit]").click();await work.locator("#day-dialog").waitFor({state:"hidden"});expected=await snapshot(work);assert.equal(JSON.parse(expected["vrstk-work-events-v1"])[date].title,title);}
+async function activateNaturally(cache,previous,heading){await home.close();await stillWaiting();await work.close();await poll(()=>observer.evaluate(async({url,cache,previous})=>{const reg=await navigator.serviceWorker.getRegistration(url);const keys=await caches.keys();return reg?.active?.state==="activated"&&reg.active!==window.qaPriorActive&&!reg.waiting&&keys.includes(cache)&&!keys.includes(previous)?true:{active:reg?.active?.state,changed:reg?.active!==window.qaPriorActive,waiting:!!reg?.waiting,keys}}, {url,cache,previous}),"natural activation after last controlled tab closed");const cached=await observer.evaluate(async({cache,url})=>{const r=await (await caches.open(cache)).match(url+"index.html");return r?await r.text():""},{cache,url});assert.match(cached,heading);assert.deepEqual(await snapshot(observer),expected,"persisted WORK data after activation");}
+async function verifyWork(label){work=await tab("work-calendar.html");await work.waitForFunction(()=>document.documentElement.dataset.workReady==="true");assert.deepEqual(await snapshot(work),expected,label+" persisted data");await work.locator('.work-nav a[href="#settings"]').click();await work.locator("#pay-group > summary").click();assert.equal(await work.locator("#rate").inputValue(),"451");await work.locator('.work-nav a[href="#finance"]').click();assert.equal(await work.locator("#finance-history .finance-row").count(),1);assert.match(await work.locator("#finance-history").innerText(),/QA synthetic advance/);assert.deepEqual(await snapshot(work),expected,label+" after reading UI");console.log(label+": offline WORK rate, advance and saved events preserved.");}
+await draft("2026-11-01","QA draft before update");
+await begin("new");
+// Real legacy UI still sends ACTIVATE_UPDATE. The new waiting SW must decline it.
+await home.locator("#vrstk-update").click();
+const reply=await work.evaluate(async()=>{const reg=await navigator.serviceWorker.getRegistration();const channel=new MessageChannel();return await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(Error("defer acknowledgement missing")),5000);channel.port1.onmessage=e=>{clearTimeout(timeout);resolve(e.data)};reg.waiting.postMessage({type:"ACTIVATE_UPDATE"},[channel.port2])})});
+assert.equal(reply.type,"UPDATE_DEFERRED");await stillWaiting();await intact("QA draft before update");
+console.log("Legacy update click and ACTIVATE_UPDATE message deferred; active WORK draft and document preserved.");
+await saveDraft("2026-11-01","QA draft before update");
+await activateNaturally("vrstk-shell-website-dev.6","vrstk-shell-ecosystem-rc.4",/От вёрстки/);
 await ctx.setOffline(true);
-for(const route of ["","products/","products/work/index.html","en/support/","about/index.html"]){await page.goto(url+route);assert.ok(await page.locator("h1").isVisible());assert.equal(await page.locator(".site-header .primary").evaluate(el=>new URL(el.href).pathname),"/vrstk/work-calendar.html")}
-async function verifyWork(label){await page.goto(url+"work-calendar.html");await page.waitForFunction(()=>document.documentElement.dataset.workReady==="true");assert.deepEqual(await snapshot(page),before,label+" persisted data");await page.locator('.work-nav a[href="#settings"]').click();await page.locator("#pay-group > summary").click();assert.equal(await page.locator("#rate").inputValue(),"451");await page.locator('.work-nav a[href="#finance"]').click();assert.equal(await page.locator("#finance-history .finance-row").count(),1);assert.match(await page.locator("#finance-history").innerText(),/QA synthetic advance/);assert.deepEqual(await snapshot(page),before,label+" after reading UI");console.log(label+": offline WORK rate and advance preserved.");}
+for(const route of ["","products/","products/work/index.html","en/support/","about/index.html"]){const p=await tab(route);assert.ok(await p.locator("h1").isVisible());assert.equal(await p.locator(".site-header .primary").evaluate(el=>new URL(el.href).pathname),"/vrstk/work-calendar.html");await p.close()}
 await verifyWork("Updated version");
-await ctx.setOffline(false);
-await transition("old","vrstk-shell-ecosystem-rc.4","vrstk-shell-website-dev.4");
-await page.goto(url);assert.match(await page.locator("h1").textContent(),/Твой график/);
+await ctx.setOffline(false);home=await tab("");await home.waitForFunction(()=>!!navigator.serviceWorker.controller);
+await draft("2026-11-02","QA draft before rollback");
+await begin("old");
+// Candidate UI must display instructions, not send a force-activation command to the old rollback SW.
+await home.locator("#vrstk-update-status").waitFor({state:"visible"});assert.match(await home.locator("#vrstk-update-status").innerText(),/закройте все вкладки/);assert.equal(await home.locator("#vrstk-update").count(),0);
+await stillWaiting();await intact("QA draft before rollback");await saveDraft("2026-11-02","QA draft before rollback");
+console.log("Rollback notice visible, WORK draft preserved and explicitly saved before closing tabs.");
+await activateNaturally("vrstk-shell-ecosystem-rc.4","vrstk-shell-website-dev.6",/Твой график/);
 await ctx.setOffline(true);await verifyWork("Rolled-back version");
-assert.deepEqual(errors,[]);console.log("PWA transition old -> new -> old; offline routes and synthetic WORK records preserved.");await ctx.close();
+assert.deepEqual(errors,[]);console.log("PWA multi-tab transition old -> new -> old; natural activation, drafts and persisted WORK data verified.");await ctx.close();
 }finally{if(browser)await browser.close();await new Promise(r=>server.close(r))}})().catch(e=>{console.error(e);process.exitCode=1});

@@ -1,5 +1,5 @@
 "use strict";
-const CACHE="vrstk-shell-website-dev.4";
+const CACHE="vrstk-shell-website-dev.6";
 const root=self.registration.scope;
 const paths=["./","index.html","site.css","site.js","pwa.js","manifest.webmanifest","assets/logo-dark.svg","assets/logo-light.svg","assets/symbol-dark.svg","assets/symbol-light.svg","assets/pwa/icon-192.png","assets/pwa/icon-512.png","assets/pwa/maskable-512.png","assets/fonts/fonts.css","assets/fonts/FiraSans-Regular.woff2","assets/fonts/FiraSans-Medium.woff2","assets/fonts/FiraSans-SemiBold.woff2","assets/fonts/FiraSans-Bold.woff2","assets/fonts/FiraSans-ExtraBold.woff2","assets/fonts/FiraCode-Variable.ttf"];
 const pages=["./","index.html","work-calendar.html"];
@@ -25,4 +25,10 @@ self.addEventListener("fetch",event=>{
  event.respondWith((async()=>{const cache=await caches.open(CACHE);return await cache.match(key)||fetch(req)})());
 });
 
-self.addEventListener("message",event=>{if(event.data?.type==="ACTIVATE_UPDATE")self.skipWaiting()});
+// Never force activation over an existing WORK editor. Even legacy clients may send this message.
+// The browser activates the waiting worker when all clients of the previous worker are gone.
+self.addEventListener("message",event=>{
+ if(event.data?.type==="ACTIVATE_UPDATE"){
+  event.ports[0]?.postMessage({type:"UPDATE_DEFERRED",reason:"close-all-previous-clients"});
+ }
+});
