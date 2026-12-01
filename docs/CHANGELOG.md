@@ -1,5 +1,8 @@
 # VRSTK Website — changelog
 
+## Proposed RC 1.0.0-rc.34 / WORK encrypted backups
+- Optional local password-protected backup envelope v1: AES-256-GCM with authenticated metadata, random 128-bit salt and 96-bit IV, PBKDF2-SHA-256 (600,000 iterations), 128-bit authentication tag. Minimum 12-character export password, no persistence of passwords, explicit unlock before import preview. Existing plaintext backup format remains supported; emergency raw export and localStorage remain unencrypted. Lost password cannot be recovered. Bounded input sizes and fixed KDF parameters. Unit and browser coverage.
+
 ## Proposed RC 1.0.0-rc.33 / WORK backup transaction journal
 - Extend persistent before/after journal to additive backup import and profile deletion, including registry and up to 121 changed keys. Pending journal blocks all further operations. Import retains existing staged rollback; deletion retains journal if interrupted. Coherent journals may be acknowledged; mixed backup transactions remain blocked and exportable, not replayed. Additional storage quota required before any multi-key mutation. Existing data format unchanged.
 
