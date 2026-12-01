@@ -11,9 +11,11 @@
  const api={registryKey,keys,colors,sanitize,storageKey,createProfile,updateProfile};if(typeof module!=="undefined"&&module.exports)module.exports=api;if(typeof document==="undefined")return;
  const $=id=>document.getElementById(id);
  function read(){return sanitize(JSON.parse(localStorage.getItem(registryKey)||"{}"))}
- let registry;try{registry=read()}catch{registry=sanitize(null)}
+ let registry,initialRegistry;try{initialRegistry=localStorage.getItem(registryKey);registry=sanitize(JSON.parse(initialRegistry||"{}"))}catch{registry=sanitize(null)}
  // Capture the active profile once per document: a second tab cannot silently redirect writes.
  const activeId=registry.active;
+ const guard=WorkStorageGuard.createGuard({getItem:k=>localStorage.getItem(k)},[registryKey,...keys.map(k=>storageKey(k,activeId))],()=>document.dispatchEvent(new Event("work-storage-blocked")),initialRegistry===undefined?new Map():new Map([[registryKey,initialRegistry]]));
+ window.addEventListener("storage",e=>{if(e.storageArea===localStorage)guard.external(e)});
  let profile=registry.profiles.find(p=>p.id===activeId),lang="ru",creating=false;
  const copy={ru:{title:"Рабочий профиль",choose:"Активный профиль",main:"Основная работа",new:"Добавить профиль",edit:"Редактировать профиль",name:"Название",fullName:"Ф.И.О.",employer:"Работодатель",job:"Должность",object:"Рабочий объект",color:"Цвет",yellow:"Жёлтый",blue:"Синий",green:"Зелёный",violet:"Фиолетовый",orange:"Оранжевый",pink:"Розовый",save:"Сохранить",cancel:"Отмена",hint:"Каждый профиль имеет отдельный график, тарифы, события, шаблоны и финансовый журнал. Данные остаются в браузере.",error:"Не удалось сохранить профиль. Проверьте название, доступность хранилища и лимит 20 профилей.",switchConfirm:"Переключить профиль? Несохранённые изменения формы будут потеряны."},en:{title:"Work profile",choose:"Active profile",main:"Main job",new:"Add profile",edit:"Edit profile",name:"Name",fullName:"Full name",employer:"Employer",job:"Job title",object:"Work site",color:"Color",yellow:"Yellow",blue:"Blue",green:"Green",violet:"Violet",orange:"Orange",pink:"Pink",save:"Save",cancel:"Cancel",hint:"Each profile has its own schedule, rates, events, templates and financial journal. Data stays in this browser.",error:"Could not save profile. Check the name, storage availability and 20-profile limit.",switchConfirm:"Switch profile? Unsaved form edits will be lost."}};
  const label=p=>p.name||copy[lang].main;
@@ -23,9 +25,9 @@
  function open(create){creating=create;const v=create?cleanProfile(null,"main"):profile;for(const k of ["name","fullName","employer","job","object","color"])$("profile-"+k).value=v[k];$("profile-name").required=create||activeId!=="main";$("profile-form").hidden=false;$("profile-error").hidden=true;$("profile-name").focus()}
  function close(){$("profile-form").hidden=true;$("profile-error").hidden=true}
  function fail(){$("profile-error").textContent=copy[lang].error;$("profile-error").hidden=false}
- function saveRegistry(next){localStorage.setItem(registryKey,JSON.stringify(next));registry=next}
+ function saveRegistry(next){const raw=JSON.stringify(next);guard.write([[registryKey,raw]],()=>localStorage.setItem(registryKey,raw));registry=next}
  $("profile-new").addEventListener("click",()=>open(true));$("profile-edit").addEventListener("click",()=>open(false));$("profile-cancel").addEventListener("click",close);
  $("profile-select").addEventListener("change",()=>{const id=$("profile-select").value;if(id===activeId)return;if(!confirm(copy[lang].switchConfirm)){$("profile-select").value=activeId;return}try{const reg=read();if(!reg.profiles.some(p=>p.id===id))throw Error("profile");saveRegistry({...reg,active:id});location.reload()}catch{$("profile-select").value=activeId;fail()}});
  $("profile-form").addEventListener("submit",e=>{e.preventDefault();try{const values=Object.fromEntries(["name","fullName","employer","job","object","color"].map(k=>[k,$("profile-"+k).value])),reg=read();if(creating){const id="p-"+crypto.randomUUID().replace(/-/g,"");saveRegistry(createProfile(reg,id,values));location.reload()}else{saveRegistry(updateProfile(reg,activeId,values));profile=registry.profiles.find(p=>p.id===activeId);close();render(lang);document.dispatchEvent(new Event("work-profile-changed"))}}catch{fail()}});
- root.WorkProfiles={...api,key:k=>storageKey(k,activeId),current,render};
+ root.WorkProfiles={...api,key:k=>storageKey(k,activeId),current,render,guard};
 })(typeof globalThis!=="undefined"?globalThis:this);
