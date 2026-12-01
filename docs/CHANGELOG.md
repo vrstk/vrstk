@@ -1,5 +1,8 @@
 # VRSTK Website — changelog
 
+## Proposed WORK 0.7.2 / cumulative financial exports
+- Extend optional financial CSV, HTML and print/PDF exports with prior and cumulative wage/reimbursement balances, excluded unfixed prior wage month count and current accrual source. Full months only; snapshots include recorded periods before report start and are not additive. No storage changes; ICS remains shift-only. Unit regression coverage.
+
 ## Proposed WORK 0.7.1 / cumulative recorded balance
 - Add a read-only cumulative ledger through the selected pay month for the active profile and currency. Previous wages require fixed accrual; prior unfixed wage activity is explicitly counted as excluded. Current month uses fixed accrual or forecast, marked accordingly. Reimbursements remain independent even if gross forecast is unavailable. Signed amounts, exact integer aggregation and bounded display; no storage or backup changes. Unit and browser regression coverage.
 
