@@ -1,5 +1,8 @@
 # VRSTK Website — changelog
 
+## Proposed WORK 0.7.1 / cumulative recorded balance
+- Add a read-only cumulative ledger through the selected pay month for the active profile and currency. Previous wages require fixed accrual; prior unfixed wage activity is explicitly counted as excluded. Current month uses fixed accrual or forecast, marked accordingly. Reimbursements remain independent even if gross forecast is unavailable. Signed amounts, exact integer aggregation and bounded display; no storage or backup changes. Unit and browser regression coverage.
+
 ## Proposed RC 1.0.0-rc.36 / WORK 0.7.0 compensation ledger
 - Add manual reimbursable expense and reimbursement received transaction types, distinct signed reimbursement balance, and separate report columns. Existing advance/payment/deduction rows retain meaning; no automatic reclassification. Per diem can be entered manually; no statutory tax or travel calculation. Older versions do not recognize new finance types, so close old tabs before upgrading. Backup schema v1 extended with new row types. Unit and browser tests cover wage isolation and persistence.
 
