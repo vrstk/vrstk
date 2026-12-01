@@ -1,5 +1,8 @@
 # VRSTK Website — changelog
 
+## Proposed RC 1.0.0-rc.26 / WORK emergency recovery export
+- On storage write lockout, offer explicitly confirmed read-only emergency export of raw WORK profile storage, including malformed and orphaned profile entries. Only known work data keys are included, with two matching reads; no repair or overwrite is attempted. Separate format from normal backup; not directly importable. Unencrypted; keep private. Added raw preservation and unstable-read tests and a browser download regression.
+
 ## Proposed RC 1.0.0-rc.25 / WORK 0.6.5 data reliability — stale tab guard
 - Optimistic raw-value snapshot of active profile keys and profile registry. Storage events and pre-write comparisons block stale calendar, finance, profile and destructive backup actions. Failed writes recheck snapshot; malformed JSON or wrong container shape blocks writes instead of replacing raw data. Explicit reload confirmation, existing data schema unchanged. Read-only backup export remains available. This is not a mutex, atomic multi-tab transaction, or full schema validation; concurrent check/write races and crash recovery remain separate work.
 

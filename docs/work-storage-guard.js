@@ -10,5 +10,12 @@
   function external(event){if(event.key===null||expected.has(event.key)&&event.newValue!==expected.get(event.key))block("conflict")}
   return {check,write,external,reason:()=>reason};
  }
- const api={createGuard};if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.WorkStorageGuard=api;
+ // Emergency export preserves original strings, including malformed JSON and unregistered profile keys.
+ function recoverySnapshot(storage,now=new Date()){
+  const allowed=/^vrstk-work-(?:profiles|calendar|overrides|events|templates|month-pay|finance)-v1(?:::p-[a-f0-9]{32})?$/;
+  function collect(){const keys=[];for(let i=0;i<storage.length;i++){const key=storage.key(i);if(typeof key==="string"&&allowed.test(key))keys.push(key)}return [...new Set(keys)].sort().map(key=>[key,storage.getItem(key)])}
+  const entries=collect(),again=collect();if(JSON.stringify(entries)!==JSON.stringify(again)||entries.some(([,v])=>v===null))throw Error("storage changed");
+  return {format:"VRSTK-WORK-RECOVERY",version:1,createdAt:now.toISOString(),entries:Object.fromEntries(entries)};
+ }
+ const api={createGuard,recoverySnapshot};if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.WorkStorageGuard=api;
 })(typeof globalThis!=="undefined"?globalThis:this);
