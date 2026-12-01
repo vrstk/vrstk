@@ -46,5 +46,15 @@
   const entries=collect(),again=collect();if(JSON.stringify(entries)!==JSON.stringify(again)||entries.some(([,v])=>v===null))throw Error("storage changed");
   return {format:"VRSTK-WORK-RECOVERY",version:1,createdAt:now.toISOString(),entries:Object.fromEntries(entries)};
  }
- const api={createGuard,recoverySnapshot,journaledBatch,journalKey,inspectJournal};if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.WorkStorageGuard=api;
+ // Exclusive origin-wide coordination primitive. Only cooperating callers participate.
+ const lockName="vrstk-work-storage-v1";
+ async function withWriteLock(locks,action){
+  if(!locks||typeof locks.request!=="function")throw Error("storage lock unsupported");
+  if(typeof action!=="function")throw TypeError("action");
+  return locks.request(lockName,{mode:"exclusive",ifAvailable:true},async lock=>{
+   if(!lock)throw Error("storage lock busy");
+   return await action();
+  });
+ }
+ const api={createGuard,recoverySnapshot,journaledBatch,journalKey,inspectJournal,withWriteLock,lockName};if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.WorkStorageGuard=api;
 })(typeof globalThis!=="undefined"?globalThis:this);
