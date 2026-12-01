@@ -1,5 +1,8 @@
 # VRSTK Website — changelog
 
+## Proposed RC 1.0.0-rc.32 / WORK integrity audit
+- On-demand read-only audit of all registered profiles, registry, known storage keys, malformed JSON, invalid domain records and unregistered profile data. Reports profile and section identifiers without exposing raw contents. No automatic repair or deletion; audit detects observed changes but is not an atomic snapshot. Existing data format unchanged.
+
 ## Proposed RC 1.0.0-rc.31 / WORK validated partial rollback
 - Offer explicitly confirmed rollback of mixed shift/event or settings/month-pay transactions within one profile. Validate both complete profile data candidates using existing backup validation, compare preview and raw values under exclusive writer session, retain journal on failure. No roll-forward, automatic replay or backup import/delete transaction recovery. Older non-cooperating tabs must be closed. Unit and browser regression coverage.
 
