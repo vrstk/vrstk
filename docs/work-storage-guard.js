@@ -30,6 +30,18 @@
    return {state:before===count?"before":after===count?"after":"mixed",count,before,after};
   }catch{return {state:"invalid",count:0}}
  }
+ // Only acknowledge a journal when every record is already on the same side.
+ // Mixed recovery is deliberately deferred until domain-level validation is available.
+ function acknowledgeJournal(storage,session,expectedRaw){
+  if(!session||session.reason()!=="")throw Error("exclusive session required");
+  if(typeof expectedRaw!=="string"||storage.getItem(journalKey)!==expectedRaw)throw Error("journal changed");
+  const result=inspectJournal(storage);
+  if(!["before","after"].includes(result.state))throw Error("unsafe recovery");
+  if(storage.getItem(journalKey)!==expectedRaw||session.reason()!=="")throw Error("journal changed");
+  storage.removeItem(journalKey);
+  if(storage.getItem(journalKey)!==null)throw Error("journal removal failed");
+  return result.state;
+ }
  function createGuard(storage,keys,onBlocked=()=>{},initial=new Map(),access=()=>""){
   const expected=new Map();let reason="";
   function block(code){if(!reason){reason=code;onBlocked(code)}}
@@ -70,5 +82,5 @@
    catch{reason="lockUnsupported";finish()}
   });
  }
- const api={createGuard,recoverySnapshot,journaledBatch,journalKey,inspectJournal,withWriteLock,lockName,acquireSession};if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.WorkStorageGuard=api;
+ const api={createGuard,recoverySnapshot,journaledBatch,journalKey,inspectJournal,withWriteLock,lockName,acquireSession,acknowledgeJournal};if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.WorkStorageGuard=api;
 })(typeof globalThis!=="undefined"?globalThis:this);

@@ -1,5 +1,8 @@
 # VRSTK Website — changelog
 
+## Proposed RC 1.0.0-rc.30 / WORK safe journal acknowledgement
+- With an exclusive writer session, allow explicitly confirmed removal of a journal whose values are entirely before or entirely after the operation. Recheck raw journal and classification; never rewrite user records. Mixed, diverged, malformed or unstable journals remain blocked and exportable. No automatic replay. Older non-cooperating tabs must be closed. Unit and browser tests cover acknowledgement and refusal.
+
 ## Proposed RC 1.0.0-rc.29 / WORK single-writer session
 - Acquire an origin-wide Web Locks exclusive lease before initializing the app. Existing synchronous calendar, finance, profile and backup mutation paths are gated by the guard; a second tab or unsupported browser gets read-only persistence (view/export remain available), and can reload after closing the writer. Release on pagehide; reload restored BFCache pages. No data migration. Older versions and unrelated scripts do not honor this lease, so close all old WORK tabs before updating. This is session-level exclusion, not per-operation locking or automatic journal recovery.
 
