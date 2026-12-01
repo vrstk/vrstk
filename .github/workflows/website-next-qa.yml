@@ -1,0 +1,33 @@
+name: Website Next QA
+on:
+  push:
+    branches:
+      - 'phase-06/website-v0.1.0'
+    paths:
+      - 'docs/website-next/**'
+      - 'tests/website-next-browser.cjs'
+      - '.github/workflows/website-next-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/website-next.test.cjs
+      - run: npm install --no-save --package-lock=false playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/website-next-browser.cjs
+      - name: Upload candidate screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: website-next-visual
+          path: website-next-visual/
+          if-no-files-found: warn
+          retention-days: 14
