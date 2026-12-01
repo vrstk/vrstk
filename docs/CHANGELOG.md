@@ -1,5 +1,8 @@
 # VRSTK Website — changelog
 
+## Proposed RC 1.0.0-rc.27 / WORK interrupted write detection
+- Persist before/after raw values for calendar multi-key writes before modifying data. Clear journal after verified success or complete rollback; keep it on interruption or uncertain rollback. Block subsequent writes when a pending journal exists and include it in emergency export. No automatic replay, cross-tab mutex, or recovery of backup import/delete transactions. Extra storage required for the journal; quota failure before data writes is safe.
+
 ## Proposed RC 1.0.0-rc.26 / WORK emergency recovery export
 - On storage write lockout, offer explicitly confirmed read-only emergency export of raw WORK profile storage, including malformed and orphaned profile entries. Only known work data keys are included, with two matching reads; no repair or overwrite is attempted. Separate format from normal backup; not directly importable. Unencrypted; keep private. Added raw preservation and unstable-read tests and a browser download regression.
 
