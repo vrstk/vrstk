@@ -1,5 +1,8 @@
 # VRSTK Website — changelog
 
+## Proposed RC 1.0.0-rc.28 / WORK journal diagnostics
+- Read-only journal inspection distinguishes original, fully written, mixed, diverged, malformed and unstable records. Validates unique supported keys and JSON container shapes, compares two reads, displays localized diagnosis with existing emergency export. Does not clear or replay journals: another tab may still be writing. Automatic recovery requires exclusive write coordination first.
+
 ## Proposed RC 1.0.0-rc.27 / WORK interrupted write detection
 - Persist before/after raw values for calendar multi-key writes before modifying data. Clear journal after verified success or complete rollback; keep it on interruption or uncertain rollback. Block subsequent writes when a pending journal exists and include it in emergency export. No automatic replay, cross-tab mutex, or recovery of backup import/delete transactions. Extra storage required for the journal; quota failure before data writes is safe.
 
