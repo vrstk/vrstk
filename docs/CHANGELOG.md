@@ -1,5 +1,11 @@
 # VRSTK Website — changelog
 
+## Proposed RC 1.0.0-rc.29 / WORK single-writer session
+- Acquire an origin-wide Web Locks exclusive lease before initializing the app. Existing synchronous calendar, finance, profile and backup mutation paths are gated by the guard; a second tab or unsupported browser gets read-only persistence (view/export remain available), and can reload after closing the writer. Release on pagehide; reload restored BFCache pages. No data migration. Older versions and unrelated scripts do not honor this lease, so close all old WORK tabs before updating. This is session-level exclusion, not per-operation locking or automatic journal recovery.
+
+## WORK 0.6.5 / storage lock foundation (development)
+- Add isolated Web Locks API exclusive coordination primitive with fail-closed unsupported/busy behavior, release on success/error and tests with two actual Chromium tabs. Existing synchronous production writes do not yet acquire the lock; no additional production concurrency guarantee is claimed. Next migrate all write paths before journal replay. No user-data schema changes.
+
 ## Proposed RC 1.0.0-rc.28 / WORK journal diagnostics
 - Read-only journal inspection distinguishes original, fully written, mixed, diverged, malformed and unstable records. Validates unique supported keys and JSON container shapes, compares two reads, displays localized diagnosis with existing emergency export. Does not clear or replay journals: another tab may still be writing. Automatic recovery requires exclusive write coordination first.
 
