@@ -6,15 +6,17 @@
  };
  Object.assign(copy.ru,{profile:"Персональные данные профиля",profileName:"Рабочий профиль",fullName:"Ф.И.О.",employer:"Работодатель",job:"Должность",object:"Рабочий объект"});Object.assign(copy.en,{profile:"Profile personal details",profileName:"Work profile",fullName:"Full name",employer:"Employer",job:"Job title",object:"Work site"});
  const money=n=>n==null?"":(n/100).toFixed(2),keys=["section","date","type","days","shifts","minutes","forecast","confirmed","received","deducted","tariff","factor","base","event","comment","currency"];
+ const Finance=typeof module!=="undefined"&&module.exports?require("./work-finance.js"):root.WorkFinance;
+ Object.assign(copy.ru,{expenses:"Расходы к компенсации",reimbursed:"Компенсировано",expenseBalance:"Остаток компенсации"});Object.assign(copy.en,{expenses:"Reimbursable expenses",reimbursed:"Reimbursed",expenseBalance:"Remaining reimbursement"});
  function buildReport(ctx,opts={},lang="ru"){
   const t=copy[lang==="en"?"en":"ru"],{result:r,currency,events={},finance={},profile={}}=ctx,rows=[],full=r.rows.filter(x=>x.full);
-  const fields=[...(opts.profile?["profileName","fullName","employer","job","object"]:[]),"section","date","type","days","shifts","minutes","forecast",...(opts.finance?["confirmed","received","deducted"]:[]),...(opts.tariffs?["tariff","factor","base"]:[]),...(opts.daily&&opts.events?["event","comment"]:[]),"currency"];
+  const fields=[...(opts.profile?["profileName","fullName","employer","job","object"]:[]),"section","date","type","days","shifts","minutes","forecast",...(opts.finance?["confirmed","received","deducted","expenses","reimbursed","expenseBalance"]:[]),...(opts.tariffs?["tariff","factor","base"]:[]),...(opts.daily&&opts.events?["event","comment"]:[]),"currency"];
   const add=row=>rows.push({...row,currency,...(opts.profile?{profileName:profile.name||"",fullName:profile.fullName||"",employer:profile.employer||"",job:profile.job||"",object:profile.object||""}:{})});
   add({section:t.total,date:r.start+" — "+r.end,days:r.days,shifts:r.shifts,minutes:r.paidMinutes,forecast:money(r.total)});
   for(const m of r.rows){
    const f=opts.finance&&m.full?finance[m.month+"|"+currency]:null;
-   const received=f?f.rows.filter(x=>x.type!=="deduction").reduce((s,x)=>s+x.amount,0):null,deducted=f?f.rows.filter(x=>x.type==="deduction").reduce((s,x)=>s+x.amount,0):null;
-   add({section:t.month,date:m.month,type:m.full?t.full:t.partial,days:m.days,shifts:m.shifts,minutes:m.paidMinutes,forecast:money(m.pay?.total),confirmed:money(f?.confirmed),received:money(received),deducted:money(deducted)});
+   const totals=f?Finance.totals(f.rows):null;
+   add({section:t.month,date:m.month,type:m.full?t.full:t.partial,days:m.days,shifts:m.shifts,minutes:m.paidMinutes,forecast:money(m.pay?.total),confirmed:money(f?.confirmed),received:money(totals?.received),deducted:money(totals?.deducted),expenses:money(totals?.expenses),reimbursed:money(totals?.reimbursed),expenseBalance:money(totals?.expenseBalance)});
    if(opts.tariffs)for(const x of m.tariffs||[])add({section:t.tariff,date:m.month,minutes:x.minutes,tariff:x.name||t.main,factor:x.factor100/100,base:money(x.amount)});
    if(opts.daily)for(const d of m.entries||[]){const e=opts.events?events[d.date]:null;add({section:t.daily,date:d.date,type:t[d.type],days:1,shifts:d.shift?1:0,minutes:d.paidMinutes,forecast:money(d.estimate),event:e?.title||"",comment:e?.comment||""})}
   }

@@ -84,7 +84,7 @@
 <div><span data-fin="received">Получено</span><strong id="finance-paid">—</strong></div>
 <div><span id="finance-balance-label">Остаток к получению</span><strong id="finance-balance">—</strong></div>
 </div>
-<p id="finance-status" role="status"></p>
+<p id="finance-status" role="status"></p><details class="work-setting-group" id="finance-expenses-panel"><summary data-fin="expenseTitle">Компенсации расходов</summary><div class="work-stats" aria-live="polite"><div><span data-fin="expenses">Расходы к компенсации</span><strong id="finance-expenses">—</strong></div><div><span data-fin="reimbursed">Компенсировано</span><strong id="finance-reimbursed">—</strong></div><div><span id="finance-expense-balance-label">Остаток компенсации</span><strong id="finance-expense-balance">—</strong></div></div></details>
 <details class="work-setting-group" id="finance-fix-panel"><summary data-tr="fixGroup">Подтверждение начисления</summary><form id="finance-close-form" class="work-settings">
 <label><span data-fin="confirmed">Подтверждённое начисление до удержаний</span><input id="finance-confirmed" type="number" min="0" max="100000000000" step=".01" required></label>
 <div class="actions"><button type="submit" class="primary" data-fin="close">Зафиксировать начисление</button></div>
@@ -92,7 +92,7 @@
 <div id="finance-closed" hidden><button type="button" id="finance-reopen" data-fin="reopen">Снять фиксацию</button></div>
 <p class="small muted" data-fin="closeHint">Фиксация сохраняет сумму начисления, а не весь календарь. Выплаты и удержания можно добавлять позже.</p></details>
 <details class="work-setting-group" id="finance-add-panel"><summary data-fin="add">Добавить операцию</summary><form id="finance-add" class="work-settings work-editor">
-<div class="work-fields"><label><span data-fin="kind">Тип</span><select id="finance-kind"><option value="advance" data-fin="advance">Аванс</option><option value="payment" data-fin="payment">Выплата</option><option value="deduction" data-fin="deduction">Удержание</option></select></label><label><span data-fin="date">Дата операции</span><input id="finance-date" type="date" min="1900-01-01" max="2100-12-31" required></label></div>
+<div class="work-fields"><label><span data-fin="kind">Тип</span><select id="finance-kind"><option value="advance" data-fin="advance">Аванс</option><option value="payment" data-fin="payment">Выплата</option><option value="deduction" data-fin="deduction">Удержание</option><option value="expense" data-fin="expense">Расход к компенсации</option><option value="reimbursement" data-fin="reimbursement">Полученная компенсация</option></select></label><label><span data-fin="date">Дата операции</span><input id="finance-date" type="date" min="1900-01-01" max="2100-12-31" required></label></div>
 <label><span data-fin="amount">Сумма</span><input id="finance-amount" type="number" min=".01" max="100000000000" step=".01" required></label>
 <label><span data-fin="comment">Комментарий</span><input id="finance-comment" type="text" maxlength="160"></label>
 <button type="submit" data-fin="save">Добавить</button>
