@@ -2,7 +2,7 @@
   "id": "./",
   "name": "VRSTK — Digital Development",
   "short_name": "VRSTK",
-  "description": "Каталог приложений и официальные APK VRSTK",
+  "description": "Практичные цифровые продукты VRSTK. Календарь смен, рабочее время и заработок.",
   "lang": "ru",
   "start_url": "./",
   "scope": "./",
@@ -31,8 +31,8 @@
   ],
   "shortcuts": [
     {
-      "name": "Каталог приложений",
-      "url": "./#products"
+      "name": "VRSTK WORK",
+      "url": "./work-calendar.html"
     },
     {
       "name": "Центр загрузок",
