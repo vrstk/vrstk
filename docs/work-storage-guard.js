@@ -42,6 +42,31 @@
   if(storage.getItem(journalKey)!==null)throw Error("journal removal failed");
   return result.state;
  }
+ // A rollback is limited to a validated, single-profile calendar transaction.
+ function rollbackPreview(storage,validate){
+  const raw=storage.getItem(journalKey);if(inspectJournal(storage).state!=="mixed")throw Error("unsafe rollback");
+  const entries=JSON.parse(raw).entries,parts=entries.map(e=>e.key.split("::")),suffix=parts[0][1]||"",base=parts.map(p=>p[0]).sort().join(",");
+  if(parts.some(p=>(p[1]||"")!==suffix)||!["vrstk-work-events-v1,vrstk-work-overrides-v1","vrstk-work-calendar-v1,vrstk-work-month-pay-v1"].includes(base))throw Error("unsupported transaction");
+  const keys=["calendar","overrides","events","templates","month-pay","finance"].map(k=>"vrstk-work-"+k+"-v1");
+  const snapshot=keys.map(k=>[k,storage.getItem(k+(suffix?"::"+suffix:""))]);
+  const data=side=>Object.fromEntries(snapshot.map(([k,v])=>{const e=entries.find(x=>x.key===k+(suffix?"::"+suffix:"")),value=e?e[side]:v;return [k,value===null?null:JSON.parse(value)]}));
+  validate(data("before"));validate(data("after"));
+  if(storage.getItem(journalKey)!==raw||inspectJournal(storage).state!=="mixed"||snapshot.some(([k,v])=>storage.getItem(k+(suffix?"::"+suffix:""))!==v))throw Error("changed");
+  return {raw,snapshot,suffix,keys:parts.map(p=>p[0]),changes:entries.filter(e=>storage.getItem(e.key)!==e.before).length};
+ }
+ function rollbackJournal(storage,session,preview,validate){
+  if(!session||session.reason()!=="")throw Error("exclusive session required");
+  const fresh=rollbackPreview(storage,validate);
+  if(JSON.stringify(fresh)!==JSON.stringify(preview))throw Error("changed");
+  const entries=JSON.parse(fresh.raw).entries;
+  for(const e of entries){
+   if(session.reason()!==""||storage.getItem(journalKey)!==fresh.raw)throw Error("changed");
+   const value=storage.getItem(e.key);if(value===e.before)continue;if(value!==e.after)throw Error("diverged");
+   if(e.before===null)storage.removeItem(e.key);else storage.setItem(e.key,e.before);
+  }
+  if(inspectJournal(storage).state!=="before"||session.reason()!==""||storage.getItem(journalKey)!==fresh.raw)throw Error("incomplete rollback");
+  return acknowledgeJournal(storage,session,fresh.raw);
+ }
  function createGuard(storage,keys,onBlocked=()=>{},initial=new Map(),access=()=>""){
   const expected=new Map();let reason="";
   function block(code){if(!reason){reason=code;onBlocked(code)}}
@@ -82,5 +107,5 @@
    catch{reason="lockUnsupported";finish()}
   });
  }
- const api={createGuard,recoverySnapshot,journaledBatch,journalKey,inspectJournal,withWriteLock,lockName,acquireSession,acknowledgeJournal};if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.WorkStorageGuard=api;
+ const api={createGuard,recoverySnapshot,journaledBatch,journalKey,inspectJournal,withWriteLock,lockName,acquireSession,acknowledgeJournal,rollbackPreview,rollbackJournal};if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.WorkStorageGuard=api;
 })(typeof globalThis!=="undefined"?globalThis:this);
