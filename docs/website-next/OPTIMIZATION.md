@@ -11,3 +11,6 @@ PHASE 06.3 completed by verified dev.7 (both CI jobs and independent rollback ZI
 - SW cache dev.8 and emergency rollback cache dev.8; retain deferred activation, retest multi-tab drafts, finance and rollback. No changes to protected baseline assets other than candidate index/SW.
 ## Remaining gates
 CI dev.8 required, actual domain/HTTP status and host security headers, font/asset rights, real browsers/devices, privacy/contact, release preview acceptance. Do not merge main or deploy.
+
+## dev.8 CI and resource policy (2026-12-02)
+Website QA 46806554535 PASS 97/97 Node, 112 WORK responsive cases. Website Next QA 46806554610 FAIL after 9/9 Node: waitForFunction invokes eval under strict CSP. Fixed theme locator and SW controller polling in tests; security policy unchanged. Added cleanup pilot (CI-ARTIFACT-POLICY.md), native retention and concurrency. No production code change; candidate cache unchanged because no runtime files changed. New CI pending. Performance lab and actual Pages verification still pending. Website is sole active product; WORK frozen except compatibility testing.

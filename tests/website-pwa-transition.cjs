@@ -10,7 +10,7 @@ async function poll(fn,label,timeout=30000){const deadline=Date.now()+timeout;le
 await new Promise(r=>server.listen(0,"127.0.0.1",r));const origin="http://127.0.0.1:"+server.address().port,url=origin+"/vrstk/";browser=await chromium.launch();const ctx=await browser.newContext();const errors=[];
 async function tab(route){const p=await ctx.newPage();p.on("pageerror",e=>errors.push(String(e)));await p.goto(url+route);return p}
 const observer=await ctx.newPage();await observer.goto(origin+"/__qa-observer.html");assert.equal(await observer.evaluate(()=>navigator.serviceWorker.controller),null,"observer must not block natural activation");
-let home=await tab("");await home.waitForFunction(()=>!!navigator.serviceWorker.controller);
+let home=await tab("");await poll(()=>home.evaluate(()=>!!navigator.serviceWorker.controller),"home controlled");
 let work=await tab("work-calendar.html");await work.waitForFunction(()=>document.documentElement.dataset.workReady==="true");
 await work.locator('.work-nav a[href="#settings"]').click();await work.locator("#month").fill("2026-11");await work.locator("#pay-group > summary").click();await work.locator("#rate").fill("451");
 await work.waitForFunction(()=>JSON.parse(localStorage.getItem("vrstk-work-calendar-v1")||"{}").rate==="451");
@@ -37,7 +37,7 @@ await activateNaturally("vrstk-shell-website-dev.8","vrstk-shell-ecosystem-rc.4"
 await ctx.setOffline(true);
 for(const route of ["","products/","products/work/index.html","en/support/","about/index.html"]){const p=await tab(route);assert.ok(await p.locator("h1").isVisible());assert.equal(await p.locator(".site-header .primary").evaluate(el=>new URL(el.href).pathname),"/vrstk/work-calendar.html");await p.close()}
 await verifyWork("Updated version");
-await ctx.setOffline(false);home=await tab("");await home.waitForFunction(()=>!!navigator.serviceWorker.controller);
+await ctx.setOffline(false);home=await tab("");await poll(()=>home.evaluate(()=>!!navigator.serviceWorker.controller),"home controlled");
 await draft("2026-11-02","QA draft before rollback");
 await begin("rollback");
 // Candidate UI must display instructions, not send a force-activation command.

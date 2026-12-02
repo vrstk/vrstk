@@ -1,0 +1,44 @@
+name: VRSTK Artifact Cleanup
+on:
+  schedule:
+    - cron: '25 3 * * *'
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: 'Delete eligible temporary artifacts (unchecked = dry run)'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: website-artifact-cleanup
+  cancel-in-progress: false
+jobs:
+  dry-run:
+    if: github.event_name == 'workflow_dispatch' && !inputs.apply
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --test tests/website-artifact-cleanup.test.cjs
+      - run: node scripts/cleanup-website-artifacts.cjs --dry-run
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+  cleanup:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.apply)
+    permissions:
+      contents: read
+      actions: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --test tests/website-artifact-cleanup.test.cjs
+      - run: node scripts/cleanup-website-artifacts.cjs --apply
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
