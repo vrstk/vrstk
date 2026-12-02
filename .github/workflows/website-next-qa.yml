@@ -8,6 +8,8 @@ on:
       - 'scripts/prepare-website-rollback.cjs'
       - 'tests/website-integration.test.cjs'
       - 'tests/website-pwa-transition.cjs'
+      - 'tests/helpers/pwa-poll.cjs'
+      - 'tests/website-pwa-poll.test.cjs'
       - 'tests/website-next-browser.cjs'
       - 'tests/website-performance.cjs'
       - 'scripts/audit-website-hosting.cjs'
@@ -32,9 +34,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/website-next.test.cjs tests/website-integration.test.cjs tests/website-artifact-cleanup.test.cjs
+      - run: node --test tests/website-next.test.cjs tests/website-integration.test.cjs tests/website-artifact-cleanup.test.cjs tests/website-pwa-poll.test.cjs
       - run: npm install --no-save --package-lock=false playwright@1.51.1
       - run: npx playwright install --with-deps chromium
+        id: chromium_setup
       - run: node tests/website-next-browser.cjs
         env:
           VRSTK_INTEGRATED: '1'
@@ -52,8 +55,10 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - name: Measure cold-load performance
+        if: ${{ !cancelled() && steps.chromium_setup.outcome == 'success' }}
         run: node tests/website-performance.cjs
       - name: Read-only public hosting audit
+        if: ${{ !cancelled() }}
         run: node scripts/audit-website-hosting.cjs
       - name: Upload laboratory report
         if: always()
