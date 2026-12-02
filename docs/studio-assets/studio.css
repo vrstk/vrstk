@@ -8,7 +8,7 @@ html[data-theme="light"]{color-scheme:light;--bg:#FAFAFA;--surface:#FFFFFF;--rai
 /* Phase 06.2: mobile layout, keyboard and progressive enhancement. */
 .skip{top:0;transform:translateY(-200%);max-width:calc(100% - 32px);overflow-wrap:anywhere}.skip:focus{top:8px;transform:none}.site-header>*{min-width:0}.site-header .nav{min-width:0}.site-header .brand{min-width:132px}.site-preferences label{min-width:0}.site-preferences select{width:auto}.metrics>div{min-width:0;overflow-wrap:anywhere}.arthead{flex-wrap:wrap}.footer>div{min-width:0;overflow-wrap:anywhere}.footer a{max-width:100%;overflow-wrap:anywhere}.calendar span{min-width:0}.notice{overflow-wrap:anywhere}.legacy-anchor{scroll-margin-top:16px}
 @media(max-width:599px){.site-header .nav{flex:1 0 100%;order:2}.site-header>.btn{order:3}.site-preferences{order:4;justify-content:flex-start}.site-header #menutoggle{margin-left:auto;min-width:48px}.nav a{width:100%}.site-header .brand{flex:0 0 156px}.metrics div{padding:8px}.calendar{gap:2px}.calendar span{padding:6px 0}.site-header .nav:not(.open){display:flex}.js .site-header .nav:not(.open){display:none}}
-@media(min-width:600px) and (max-width:1023px){.site-header .nav{flex:1 0 100%;order:3;justify-content:flex-start}.site-preferences{order:2}.site-header>.btn{margin-left:auto}}
+@media(min-width:600px) and (max-width:1023px){.site-header .nav{flex:1 1 300px;order:0;justify-content:flex-start}.site-preferences{order:0}.site-header>.btn{margin-left:0}}
 @media(forced-colors:active){.primary{border:2px solid ButtonText}.calendar .shift{border:2px solid Highlight}.nav a[aria-current=page]{text-decoration:underline}}
 
 /* Phase 06.2 / dev.3: visual audit of actual Chromium screenshots. */

@@ -3,7 +3,7 @@
 const fs=require("node:fs"),path=require("node:path"),cp=require("node:child_process"),crypto=require("node:crypto"),assert=require("node:assert/strict"),vm=require("node:vm");
 const repo=path.resolve(__dirname,".."),docs=path.join(repo,"docs");
 const baseline="38810fada49e48c6138c01d27824a556bb8d9e1f";
-const rollbackCache="vrstk-shell-website-rollback-dev.8";
+const rollbackCache="vrstk-shell-website-rollback-dev.9";
 const git=(...args)=>cp.execFileSync("git",args,{cwd:repo,maxBuffer:16*1024*1024});
 const hash=b=>crypto.createHash("sha256").update(b).digest("hex");
 function prepare(output){

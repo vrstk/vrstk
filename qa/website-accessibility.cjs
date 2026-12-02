@@ -67,6 +67,7 @@ try{
  result.summary={cases:result.cases.length,wcagFailingStates:defects,bestPracticeStates:result.cases.filter(x=>x.violations.some(v=>!v.tags.some(t=>/^wcag(?:2a|2aa|21a|21aa|22a|22aa)$/.test(t)))).length,incompleteStates:result.cases.filter(x=>x.incomplete.length).length,observations:result.observations.length,layoutOrKeyboardFindings:layout.length};
  console.log("VRSTK accessibility summary "+JSON.stringify(result.summary));
  assert.equal(result.errors.length,0,"page errors");assert.equal(defects,0,"WCAG-tagged automated violations");assert.equal(layout.length,0,"layout/keyboard findings");
+ assert.equal(result.cases.filter(x=>x.violations.some(v=>v.id==="region")).length,0,"unlandmarked page content");
  result.status="passed";
 }catch(e){result.error=String(e.stack||e);throw e}
 finally{fs.writeFileSync(path.join(out,"report.json"),JSON.stringify(result,null,2)+"\n");if(browser)await browser.close();await new Promise(r=>server.close(r))}})().catch(e=>{console.error(e);process.exitCode=1});
