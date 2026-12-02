@@ -14,3 +14,6 @@
 @media(min-width:700px){.menu{display:none!important}}
 /* At 700–1023 the nav may wrap as a separate row. Keep its DOM order. */
 @media(min-width:700px) and (max-width:1023px){.header .shell{gap:12px}.nav{gap:12px}.nav a{white-space:normal}}
+
+/* Ensure controls remain usable at narrow widths and enlarged text. */
+@media(max-width:699px){.header .shell{row-gap:4px}.controls{margin-left:auto}.js .nav.open{order:0}.nav{width:100%}}.demo-tabs,.demo-nav{grid-template-columns:repeat(3,minmax(0,1fr))}.demo-tabs span,.demo-nav span{overflow-wrap:anywhere}.app-demo .demo-head{flex-wrap:wrap;gap:4px}.header a,.header button{max-width:100%}.art svg{height:auto}.footer nav{min-width:0}

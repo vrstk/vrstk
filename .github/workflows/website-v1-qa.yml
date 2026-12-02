@@ -1,0 +1,74 @@
+name: Website v1 QA
+on:
+  push:
+    branches: ['phase-06/website-v1.0.0']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: website-v1-qa-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  static-and-fonts:
+    if: github.ref == 'refs/heads/phase-06/website-v1.0.0'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: node --test qa/website-v1-static.test.cjs
+      - run: python -m pip install fonttools==4.55.3 brotli==1.1.0
+      - run: python qa/website-v1-fonts.py
+      - run: node --test tests/*.test.cjs
+  browser:
+    if: github.ref == 'refs/heads/phase-06/website-v1.0.0'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright@1.51.1 axe-core@4.10.3
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: node qa/website-v1-browser.cjs ${{ matrix.engine }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: website-v1-${{ matrix.engine }}
+          path: website-v1-evidence/
+          if-no-files-found: warn
+          retention-days: 7
+  legacy-regression:
+    if: github.ref == 'refs/heads/phase-06/website-v1.0.0'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/browser.cjs
+      - run: node scripts/prepare-website-rollback.cjs "$RUNNER_TEMP/vrstk-rollback"
+      - run: node tests/website-pwa-transition.cjs
+        env:
+          VRSTK_ROLLBACK_DIR: ${{ runner.temp }}/vrstk-rollback

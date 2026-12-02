@@ -1,0 +1,10 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process'),zlib=require('node:zlib');
+const root=path.resolve('website-v1'),base='347ee5d73009b7830b6b1564c1d8a69562c437de';
+const routes=['index.html','products/index.html','products/gallery/index.html','about/index.html','support/index.html','privacy/index.html','404.html'];
+const pages=routes.flatMap(p=>[p,'en/'+p]);
+test('protected baseline unchanged',()=>{const diff=cp.execFileSync('git',['diff','--name-only',base,'HEAD'],{encoding:'utf8'}).trim().split('\n');for(const f of diff)assert.match(f,/^(website-v1\/|qa\/website-v1-[^/]+|\.github\/workflows\/website-v1-qa\.yml$)/);assert.equal(cp.execFileSync('git',['diff',base,'HEAD','--','docs','tests','scripts'],{encoding:'utf8'}),'')});
+for(const p of pages)test(p,()=>{const html=fs.readFileSync(path.join(root,p),'utf8');assert.equal((html.match(/<h1(?:\s|>)/g)||[]).length,1);assert.match(html,new RegExp('<html lang="'+(p.startsWith('en/')?'en':'ru')+'"'));assert.match(html,/noindex,nofollow/);assert.match(html,/Content-Security-Policy/);assert.doesNotMatch(html,/\bWORK\b|work-calendar|preview-toolbar|id="showPreview"/i);assert.doesNotMatch(html,/<script(?![^>]*\bsrc=)[^>]*>/i);for(const m of html.matchAll(/\b(?:href|src)="([^"]+)"/g)){const v=m[1];if(v.startsWith('#'))continue;assert.doesNotMatch(v,/^(?:[a-z]+:|\/)/i);const f=path.resolve(root,path.dirname(p),v);assert.ok(f.startsWith(root+path.sep),v);assert.ok(fs.existsSync(f),f)}const total=[p,'assets/site.css','assets/theme.js','assets/fonts/fonts.css'].reduce((n,f)=>n+zlib.gzipSync(fs.readFileSync(path.join(root,f))).length,0);assert.ok(total<=102400,total)});
+test('candidate robots deny indexing',()=>assert.match(fs.readFileSync(path.join(root,'robots.txt'),'utf8'),/Disallow: \//));
+test('font blobs identical to baseline',()=>{for(const n of fs.readdirSync(path.join(root,'assets/fonts'))){const a=fs.readFileSync(path.join(root,'assets/fonts',n)),b=fs.readFileSync(path.join('docs/assets/fonts',n));assert.deepEqual(a,b,n)}});
