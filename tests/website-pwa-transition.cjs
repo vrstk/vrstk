@@ -33,7 +33,7 @@ const reply=await work.evaluate(async()=>{const reg=await navigator.serviceWorke
 assert.equal(reply.type,"UPDATE_DEFERRED");await stillWaiting();await intact("QA draft before update");
 console.log("Legacy update click and ACTIVATE_UPDATE message deferred; active WORK draft and document preserved.");
 await saveDraft("2026-11-01","QA draft before update");
-await activateNaturally("vrstk-shell-website-dev.7","vrstk-shell-ecosystem-rc.4",/От вёрстки/);
+await activateNaturally("vrstk-shell-website-dev.8","vrstk-shell-ecosystem-rc.4",/От вёрстки/);
 await ctx.setOffline(true);
 for(const route of ["","products/","products/work/index.html","en/support/","about/index.html"]){const p=await tab(route);assert.ok(await p.locator("h1").isVisible());assert.equal(await p.locator(".site-header .primary").evaluate(el=>new URL(el.href).pathname),"/vrstk/work-calendar.html");await p.close()}
 await verifyWork("Updated version");
@@ -50,7 +50,7 @@ const rollbackReply=await work.evaluate(async()=>{const reg=await navigator.serv
 assert.equal(rollbackReply.type,"UPDATE_DEFERRED");await stillWaiting();await intact("QA draft before rollback");console.log("Emergency rollback rejected legacy forced activation while WORK draft remained intact.");
 await saveDraft("2026-11-02","QA draft before rollback");
 console.log("Rollback notice visible, WORK draft preserved and explicitly saved before closing tabs.");
-await activateNaturally(rollbackMeta.rollbackCache,"vrstk-shell-website-dev.7",/Твой график/);
+await activateNaturally(rollbackMeta.rollbackCache,"vrstk-shell-website-dev.8",/Твой график/);
 await ctx.setOffline(true);await verifyWork("Rolled-back version");
 assert.deepEqual(errors,[]);console.log("PWA multi-tab transition old -> new -> safe rollback; tested overlay, natural activation, drafts and persisted WORK data verified.");await ctx.close();
 }finally{if(browser)await browser.close();await new Promise(r=>server.close(r))}})().catch(e=>{console.error(e);process.exitCode=1});
