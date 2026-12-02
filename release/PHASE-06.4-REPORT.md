@@ -1,0 +1,17 @@
+# PHASE 06.4 — audit closure
+2026-12-02. Gate closed for isolated development, not production release.
+Baseline main: 38810fada49e48c6138c01d27824a556bb8d9e1f. Validated candidate: 39bc49d8524a484ebc799ebc420db8d9e4447af2.
+- Website QA 46838093043 PASS: 106/106 Node, 112 WORK responsive combinations, smoke, visual. Website Next QA 46838093160 PASS: 18/18 candidate Node, 140/140 Chromium cases, 63/63 baseline assets, no normal CSP violations/external requests, injected inline script blocked. Multi-tab old -> candidate -> safe rollback, saved events, drafts and finance preserved in test. Emergency overlay 15583635556 uploaded. Cleanup-preview PASS 5/5, 82 inventory entries, 0 eligible, 6 recent successful artifacts protected, 0 deleted. No deletion enabled.
+- Performance/hosting archive 15582304308, SHA-256 5060fc74051cfd7effc0d34008975107ab2ea619bb002827854a75797f7ed46b independently verified; report commit matches candidate. 18 measurements in Chromium 134.0.6998.35, local gzip cold cache, SW blocked. Mobile 390x844, 4x CPU throttle, 150ms latency, 1.6Mbps down, 0.75Mbps up.
+| Route | Profile | LCP ms median | FCP ms median | CLS median | Load ms median | Max transfer bytes |
+|---|---|---:|---:|---:|---:|---:|
+| index | desktop | 52 | 52 | .03958 | 55 | 563571 |
+| products/work | desktop | 48 | 48 | .00175 | 43 | 563675 |
+| en/index | desktop | 48 | 48 | .02151 | 40 | 563106 |
+| index | mobile | 436 | 436 | .02158 | 3375 | 563571 |
+| products/work | mobile | 444 | 444 | .07313 | 3359 | 563675 |
+| en/index | mobile | 440 | 440 | .00005 | 3356 | 563106 |
+All samples LCP <=2500ms, FCP <=1800ms, CLS <=.1. 11 requests including navigation; 7906-byte max gzip code (excluding font/image binaries). No code font loaded. Keep existing Fira Sans binaries: full mobile load ~3.36s leaves a possible optimization opportunity but current paint/stability targets met; no subsetting without provenance/license and visual validation. No field CWV or INP claim.
+- Public hosting probe 2026-12-02 08:10:37 UTC: https://vrstk.github.io/vrstk/ 200, HTTP redirects 301 to HTTPS, robots/sitemap/WORK 200, missing route 404 (GitHub default), gzip on HTML, HSTS max-age=31556952, HTML cache max-age=600. Actual production not candidate. vrstk.ru and www DNS resolve to non-Pages addresses; HTTP vrstk.ru returns 302 to Timeweb parking; HTTPS probe fetch failed. Keep GitHub Pages project subpath as release target. No DNS/host changes. Server CSP, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy absent on observed existing HTML. New candidate meta CSP/referrer verified; cannot enforce frame-ancestors via meta; GitHub Pages header constraints remain documented risk, not full security audit. Do not weaken CSP or change WORK. Confirm hosting restrictions and production headers at release acceptance, including clickjacking risk; no claim of HTTP header protection not observed.
+- Candidate SEO checks PASS, canonical/hreflang use observed Pages base; retain noindex on all candidate routes until separately authorized release. Actual sitemap/robots unchanged. At release, publish approved sitemap and indexable pages only; keep draft/preview excluded; verify custom 404 from nested paths and HTTPS. Privacy/contact, asset rights, physical devices, installed PWA and production check remain release blockers.
+PHASE 06.5 opened. This report supersedes pending sections of docs/website-next/OPTIMIZATION.md; original implementation notes retained. No production changes.
