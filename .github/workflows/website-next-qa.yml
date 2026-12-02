@@ -9,6 +9,8 @@ on:
       - 'tests/website-integration.test.cjs'
       - 'tests/website-pwa-transition.cjs'
       - 'tests/website-next-browser.cjs'
+      - 'tests/website-performance.cjs'
+      - 'scripts/audit-website-hosting.cjs'
       - 'scripts/cleanup-website-artifacts.cjs'
       - 'tests/website-artifact-cleanup.test.cjs'
       - '.github/workflows/website-artifact-cleanup.yml'
@@ -22,7 +24,7 @@ permissions:
 jobs:
   candidate:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
         with:
@@ -49,6 +51,18 @@ jobs:
           path: ${{ runner.temp }}/vrstk-rollback/
           if-no-files-found: error
           retention-days: 30
+      - name: Measure cold-load performance
+        run: node tests/website-performance.cjs
+      - name: Read-only public hosting audit
+        run: node scripts/audit-website-hosting.cjs
+      - name: Upload laboratory report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: website-performance
+          path: website-performance/
+          if-no-files-found: warn
+          retention-days: 7
       - name: Upload candidate screenshots
         if: always()
         uses: actions/upload-artifact@v4
@@ -57,3 +71,30 @@ jobs:
           path: website-next-visual/
           if-no-files-found: warn
           retention-days: ${{ job.status == 'success' && 3 || 7 }}
+
+  cleanup-preview:
+    if: github.ref == 'refs/heads/phase-06/website-v0.1.0'
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/website-artifact-cleanup.test.cjs
+      - name: Inventory temporary artifacts without deletion
+        run: node scripts/cleanup-website-artifacts.cjs --dry-run
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          VRSTK_CLEANUP_REPORT: cleanup-preview.json
+      - name: Upload cleanup preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: website-cleanup-preview
+          path: cleanup-preview.json
+          retention-days: 7

@@ -20,7 +20,7 @@ function plan(artifacts,runs,now=Date.now()){
    if(runIds.has(a.runId)||runIds.size<3){runIds.add(a.runId);keep.add(a.id)}
   }
  }
- const eligible=candidates.filter(a=>!keep.has(a.id)&&now-a.created>=(a.conclusion==="success"?3:7)*DAY).sort((a,b)=>a.created-b.created||a.id-b.id);
+ const eligible=candidates.filter(a=>!keep.has(a.id)&&now-a.created>=(a.conclusion==="success"&&a.name!=="website-performance"?3:7)*DAY).sort((a,b)=>a.created-b.created||a.id-b.id);
  return {eligible,protectedLatest:[...keep],ignored};
 }
 async function main(){
@@ -61,7 +61,7 @@ async function main(){
  }
  }finally{
  lines.push("Deleted: "+removed+"; bytes removed: "+bytes+"; planned bytes: "+batch.reduce((s,a)=>s+a.bytes,0));
- const summary=lines.join("\n")+"\n";console.log(summary);if(process.env.GITHUB_STEP_SUMMARY)require("node:fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY,summary);
+ const summary=lines.join("\n")+"\n";console.log(summary);if(process.env.VRSTK_CLEANUP_REPORT){require("node:fs").writeFileSync(process.env.VRSTK_CLEANUP_REPORT,JSON.stringify({mode:apply?"apply":"dry-run",inventory:artifacts.length,inventoryBytes:artifacts.reduce((s,a)=>s+(Number.isSafeInteger(a.size_in_bytes)?a.size_in_bytes:0),0),eligible:result.eligible.length,protectedLatest:result.protectedLatest.length,ignored:result.ignored.length,planned:batch,removed,bytes},null,2)+"\n")}if(process.env.GITHUB_STEP_SUMMARY)require("node:fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY,summary);
  }
 }
 module.exports={plan,BRANCH,DAY};

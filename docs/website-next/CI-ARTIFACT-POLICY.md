@@ -5,3 +5,6 @@
 - API deletion restricted to explicitly allowed artifact names, expected workflow file path, completed runs and branch phase-06/website-v0.1.0. Success older than 3 days or failure/cancelled/timed out older than 7 days, excluding last 3 successful runs per name. Existing artifacts with longer retention may be removed early. Unknown metadata skipped; full pagination before deletion; at most 50 per run; read-only dry-run and actions:write only for cleanup job. Report actual deleted bytes; not a billing estimate.
 - Concurrent obsolete QA runs cancelled on non-main refs; main runs are not cancelled automatically. No release-sync changes; no repository settings or visibility changes. Scripts use Node built-ins only; npm is not required for cleanup.
 - Unit tests cover age thresholds, latest run protection, unknown metadata, rollback, release and main exclusion. Production schedule pending explicit release/enable; no artifacts deleted by this commit.
+
+
+2026-12-02: candidate CI includes a dedicated read-only cleanup-preview job on push, no apply flag, no actions:write. Actual inventory report retained 7 days. Success performance reports use 7 days, not 3; visual success remains 3 days. This report is excluded from early cleanup by allowlist and expires natively. Schedule remains disabled until workflow is in default branch.
